@@ -17,9 +17,14 @@ type Packages = Readonly<Record<string, Readonly<Record<string, unknown>>>>
 
 const script = path.join(repoRoot, 'scripts/check-lock.sh')
 
+const MODULES = 'node_modules/'
+
+// The check reads that the field is there, npm what it holds.
+const DIGEST = 'sha512-0000'
+
 // Each case writes the lock it describes: only `packages` is read, so
 // a case states the few entries that make it and nothing else.
-const check = (packages: Packages): RunResult => {
+const checkAsWritten = (packages: Packages): RunResult => {
   const root = mkdtempSync(path.join(tmpdir(), 'lock-'))
   writeFileSync(
     path.join(root, 'package-lock.json'),
@@ -27,6 +32,18 @@ const check = (packages: Packages): RunResult => {
   )
   return runScript(script, { args: [root] })
 }
+
+// The prerelease cases state versions and names, all they are about:
+// each locked package gets here the digest a real lock holds it to.
+const check = (packages: Packages): RunResult =>
+  checkAsWritten(
+    Object.fromEntries(
+      Object.entries(packages).map(([entryPath, entry]) => [
+        entryPath,
+        entryPath.includes(MODULES) ? { integrity: DIGEST, ...entry } : entry,
+      ]),
+    ),
+  )
 
 const NIGHTLY = '7.1.0-dev.20261121.1'
 
@@ -68,7 +85,62 @@ describe('the lock check', () => {
     })
 
     expect(status).toBe(0)
-    expect(output).toContain('checked 1 locked package(s): 0 prerelease(s)')
+    expect(output).toContain(
+      'checked 1 locked package(s): none without a digest, 0 prerelease(s)',
+    )
+  })
+
+  // A version and nothing to hold it to: `npm ci` installs what the
+  // registry answers for it, and says nothing.
+  it('rejects a package locked with no digest', () => {
+    const { output, status } = checkAsWritten({
+      'node_modules/eslint': { integrity: DIGEST, version: '10.15.0' },
+      'node_modules/ms': { version: '2.1.3' },
+    })
+
+    expect(status).toBe(1)
+    expect(output).toContain(
+      'locks ms@2.1.3 at node_modules/ms with no `integrity`',
+    )
+    expect(output).not.toContain('eslint@')
+  })
+
+  // Neither has a tarball of its own: a link points at a directory, and
+  // a bundled package arrives inside its parent's, under the parent's
+  // digest.
+  it('accepts a link and a bundled package, which carry no digest', () => {
+    const { output, status } = checkAsWritten({
+      'node_modules/npm': { integrity: DIGEST, version: '11.20.0' },
+      'node_modules/npm/node_modules/semver': {
+        inBundle: true,
+        version: '7.8.0',
+      },
+      'node_modules/workspace': { link: true, resolved: 'packages/workspace' },
+      'packages/workspace': { version: '1.0.0' },
+    })
+
+    expect(status).toBe(0)
+    expect(output).toContain('checked 3 locked package(s)')
+  })
+
+  // A lock that fails both proofs says so in one run.
+  it('reports a missing digest and a floating prerelease together', () => {
+    const { output, status } = checkAsWritten({
+      'node_modules/@vitest/browser': {
+        integrity: DIGEST,
+        version: '5.0.0-beta.9',
+      },
+      'node_modules/ms': { version: '2.1.3' },
+      'node_modules/vitest': {
+        integrity: DIGEST,
+        peerDependencies: { '@vitest/browser': '^5.0.0-beta.5 || >=5.0.0' },
+        version: '5.0.0',
+      },
+    })
+
+    expect(status).toBe(1)
+    expect(output).toContain('locks ms@2.1.3')
+    expect(output).toContain('resolves @vitest/browser@5.0.0-beta.9')
   })
 
   // One line, for the entry nobody named: the binary beneath it is

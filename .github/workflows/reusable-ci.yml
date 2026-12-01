@@ -42,10 +42,11 @@ jobs:
           script=node_modules/@olivierzal/configs/scripts/check-pins.sh
           [ -f "$script" ] || script=scripts/check-pins.sh
           bash "$script"
-      # A prerelease in the lock is one a manifest names, or one a range
-      # picked on the day the lock was written — a compiler nightly, the
-      # day typescript-eslint 8.73 met the 6/7 layout. `npm ci` says
-      # nothing of either.
+      # Two states of a lock `npm ci` installs without a word. A package
+      # held to no digest: a version, and whatever the registry answers
+      # for it. And a prerelease a range picked on the day the lock was
+      # written, where a manifest names none: a compiler nightly, the day
+      # typescript-eslint 8.73 met the 6/7 layout.
       - name: Verify the lock
         run: |
           script=node_modules/@olivierzal/configs/scripts/check-lock.sh
