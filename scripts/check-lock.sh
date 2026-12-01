@@ -1,5 +1,19 @@
 #!/usr/bin/env bash
-# Proves the lock resolves no prerelease that nobody wrote down.
+# Proves the lock holds every package to a digest and resolves no
+# prerelease that nobody wrote down. `npm ci` installs from a lock that
+# fails either one without a word.
+#
+# A package the registry serves is locked with `integrity`, the digest
+# of the tarball, and npm refuses a tarball that does not match it.
+# Without the field the entry is a version and nothing more: npm
+# installs what the registry answers for that version and writes no
+# digest back, at that install or at the next write of the lock. npm
+# drops the field itself, the day it writes a lock from a `node_modules`
+# whose hidden lockfile is gone: each package already there keeps its
+# version and loses the rest (measured 2026-12-01, npm 10.9.8 and
+# 11.20.0). Two entries have no digest of their own to carry: a link,
+# which has no tarball, and a bundled package, which arrives inside its
+# parent's.
 #
 # A prerelease reaches a lock two ways. A manifest NAMES it, exactly,
 # and it is as fixed as a release: a library's alpha is pinned in the
@@ -129,6 +143,31 @@ const reported = floating.filter(
   (item) => causes.includes(item) || !explained.has(item),
 )
 
+// A link has no tarball, and a bundled package arrives inside its
+// parent's, under the parent's digest.
+const unverified = locked.filter(
+  ({ entry }) =>
+    entry.integrity === undefined &&
+    entry.link !== true &&
+    entry.inBundle !== true,
+)
+
+if (unverified.length > 0) {
+  for (const { key, path } of unverified) {
+    process.stderr.write(
+      `error: ${lockPath} locks ${key} at ${path} with no \`integrity\`\n`,
+    )
+  }
+  process.stderr.write(
+    'npm installs such a package unverified and never writes the ' +
+      'digest back: a lock written from a `node_modules` that has lost ' +
+      'its hidden lockfile keeps each version and nothing else. `npm ' +
+      'view <name>@<version> dist.tarball dist.integrity` answers the ' +
+      '`resolved` and the `integrity` of that exact version: write both ' +
+      'into the entry, after its `version`.\n',
+  )
+}
+
 if (reported.length > 0) {
   for (const { key, path } of reported) {
     process.stderr.write(
@@ -143,10 +182,13 @@ if (reported.length > 0) {
       'the version the lock held before, or write the prerelease down ' +
       'in package.json, at an exact version, if it is wanted.\n',
   )
+}
+
+if (unverified.length > 0 || reported.length > 0) {
   process.exit(1)
 }
 
 process.stdout.write(
-  `checked ${locked.length} locked package(s): ${prereleases.length} prerelease(s), none chosen by a range\n`,
+  `checked ${locked.length} locked package(s): none without a digest, ${prereleases.length} prerelease(s), none chosen by a range\n`,
 )
 JS

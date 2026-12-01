@@ -656,6 +656,25 @@ longer turns it off with a reason that was false twice over.
   the dependency `npm ls --package-lock-only` names (`npm explain` does
   not find an aliased entry), or the prerelease written down at an exact
   version; never an exemption in the script.
+  Since 9.1.0 it proves a second thing: every package the lock installs
+  from a registry carries `integrity`. Without it the entry is a version
+  and nothing more, npm installs what the registry answers for that
+  version, and nothing ever writes the digest back: not `npm ci`, which
+  stays green and leaves it out of the hidden lockfile too, and not
+  `npm install`, with or without `--package-lock-only` (measured
+  2026-12-01, npm 10.9.8 and 11.20.0). npm drops the field itself, the
+  day it writes a lock from a `node_modules` whose hidden lockfile is
+  gone: each package already there keeps its version and loses the rest
+  (same measure). Two locks were in that state, each from a single
+  commit: melcloud-api since 2026-03-15 (367 entries then, 64 left) and
+  homey-kit since its first (339, then 83), both healing one bump at a
+  time; the six others held none. Their repair is the remedy the script
+  prints: the `resolved` and the `integrity` the registry publishes for
+  the exact version (`npm view <name>@<version> dist`), written after
+  `version`, each of the 145 confirmed by another lock of the family
+  that records the same package at the same version. A link and a
+  bundled package are the two entries with no digest of their own to
+  ask for.
 
 ## Adopting a fixer
 
@@ -1406,6 +1425,13 @@ their alerts say otherwise: dismissed on 2026-11-09, before 8.73.0
 existed, they read that no latest release has left `^10`, and a
 dismissed alert cannot be edited (the API answers 409). The next
 dismissal says it.
+Since 2026-12-01 every 10.x is under a second advisory,
+GHSA-c859-jr93-m5j4 (moderate, fixed in 11.0.8 and in no 10.x), which
+the same hold and the same typedoc range keep. It is about one function,
+`minimatch.escape()`, and nothing that resolves to that copy calls it:
+typescript-estree and eslint-plugin-import-x, with typedoc in the five
+repositories that install it, call `minimatch()` and `new Minimatch()`
+only (read in their installed code).
 Holding the pin does not close the door: third-party plugins reach
 `@typescript-eslint/utils` through a caret, so a lock written from
 nothing takes 8.73 there, and its nightly, whatever this package pins —
