@@ -9,6 +9,14 @@
  * tables, and move the entry in the same pull request. A patch bump
  * passes without ceremony.
  *
+ * THE CRITERION of every verdict (CLAUDE.md opens with it): a rule, or
+ * an option of a rule, is adopted or refused on the practice it holds.
+ * A site count decides nothing in either direction: zero sites is no
+ * reason to adopt, many are no reason to refuse or to soften, and an
+ * option that clears the reports of the day has to defend itself the
+ * same with none. The counts below are measures, dated, beside their
+ * reasons.
+ *
  * A FULL reading — every rule of every plugin against the tables, not a
  * release's delta — was done on 2026-09-15 and again on 2026-09-27
  * (CLAUDE.md, plugin triage; the second one measured every unconfigured
@@ -223,23 +231,25 @@
  * two here, 21 over melcloud-api and the three apps.
  * `no-self-package-import` is adopted in the shared table and
  * `no-duplicates` takes `considerReexports`, zero sites each;
- * `includeTypes` stays off on `no-cycle` (118 type-only cycles over
- * four consumers, none an evaluation hazard) and on `no-unresolved`
- * (TS2307 owns a type-only specifier), both reasoned at the rule site;
- * `transitiveDependencies` of `no-extraneous-dependencies` is not
- * taken, a module importing what its own manifest declares; the new
- * options of `no-relative-parent-imports` and
- * `consistent-type-specifier-style` sit on rules no table configures,
+ * `includeTypes` stays off on `no-cycle` (an erased import makes no
+ * cycle at run time; 118 such cycles measured over four consumers) and
+ * on `no-unresolved` (the compiler owns a type-only specifier, TS2307
+ * and TS1149), both reasoned at the rule site; `transitiveDependencies`
+ * of `no-extraneous-dependencies` is not taken, a module importing what
+ * its own manifest declares; the new options of
+ * `no-relative-parent-imports` and `consistent-type-specifier-style`
+ * move neither refusal, each a ledger row with its reason since 9.3.0,
  * the `import-x/parsers-next` setting on a parser the presets hand
  * ESLint themselves, and `no-self-import` joins a `recommended` the
  * presets do not extend, the table holding it at `error` already; the
  * fixes to `export`, `namespace`, `default`, `extensions` and
  * `no-duplicates` report nothing new. package-json 1.15 —
- * `no-nonportable-scripts`, adopted in the shared table with
- * `platforms` set to the two places the family's scripts run, macOS and
- * Linux: zero sites, where the default, Windows included, reports the
- * `rm -rf` of the five libraries' `build`; 1.14.1 is a speed-up. eslint
- * 10.16 — suggestions on `eqeqeq`, `no-eq-null` and
+ * `no-nonportable-scripts`, adopted in the shared table, at its default
+ * since 9.3.0: the three platforms npm runs a script on, the `rm -rf`
+ * of the five libraries' `build` becoming a purge through Node. 9.2.0
+ * had narrowed it to macOS and Linux, an option taken where the reports
+ * were not, which a site count never justifies; 1.14.1 is a speed-up.
+ * eslint 10.16 — suggestions on `eqeqeq`, `no-eq-null` and
  * `no-new-native-nonconstructor`, and behaviour changes in `no-shadow`,
  * `no-use-before-define`, `no-invalid-this` and `no-unused-vars`, zero
  * new sites. yml 3.10.1 fixes a rule the YAML block leaves to Prettier.

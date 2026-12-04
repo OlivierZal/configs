@@ -907,28 +907,32 @@ describe.each([
   })
 })
 
-// `no-nonportable-scripts` is told where the family's scripts run,
-// macOS and Linux, and reports what differs between the two: BSD sed
-// takes the argument after `-i` for a backup suffix, GNU sed for the
-// script. What only Windows lacks is left alone, and both baselines
-// say so: this repository's `build` opens on `rm -rf`.
+// `no-nonportable-scripts` holds every script to the three platforms
+// npm runs one on, its default: what Windows lacks is reported as much
+// as what cmd.exe alone reads, or what macOS and Linux run differently
+// (BSD sed takes the argument after `-i` for a backup suffix, GNU sed
+// for the script). Both baselines pass as they are, this repository's
+// `build` purging `dist` through Node.
 describe.each([
   { manifest: appManifest, preset: appPreset, presetName: 'homeyApp' },
   { manifest: packageJson, preset: libraryPreset, presetName: 'library' },
 ])('portable scripts via $presetName', ({ manifest, preset }) => {
-  it('should report a script macOS and Linux run differently', async () => {
-    await expect(
-      lintManifest(preset, {
-        ...manifest,
-        scripts: {
-          ...asRecord(manifest.scripts, 'scripts'),
-          stamp: "sed -i 's/0.0.0/1.0.0/' version.txt",
-        },
-      }),
-    ).resolves.toStrictEqual({
-      name: manifest.name,
-      ruleIds: ['package-json/no-nonportable-scripts'],
+  it.each([
+    { script: 'rm -rf dist', where: 'on Windows' },
+    { script: 'if exist dist rd /s /q dist', where: 'on macOS and Linux' },
+    {
+      script: "sed -i 's/0.0.0/1.0.0/' version.txt",
+      where: 'between macOS and Linux',
+    },
+  ])('should report a script that breaks $where', async ({ script }) => {
+    const { ruleIds } = await lintManifest(preset, {
+      ...manifest,
+      scripts: { ...asRecord(manifest.scripts, 'scripts'), stamp: script },
     })
+
+    expect(new Set(ruleIds)).toStrictEqual(
+      new Set(['package-json/no-nonportable-scripts']),
+    )
   })
 })
 

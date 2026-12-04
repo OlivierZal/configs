@@ -226,9 +226,11 @@ later features that engine does ship, such as `String#isWellFormed` and
   publishes, read off the `exports` map of its `package.json`
   (`./dist/index.js` stands for `src/index.ts`). Name any other such
   file in `entryPointFiles`.
-- A `package.json` script runs the same on macOS and on Linux: `sed -i`,
-  syntax only bash reads and a command only one of the two has are
-  reported.
+- A `package.json` script runs the same on Windows, macOS and Linux: a
+  command one of them lacks (`rm`, `open`), `sed -i`, an inline
+  `FOO=1 cmd` and syntax only one shell reads are reported. Purge a
+  directory through Node:
+  `node -e "fs.rmSync('dist', { force: true, recursive: true })"`.
 - Names are camelCase, types PascalCase, type parameters start with `T`,
   and a variable may also be PascalCase or UPPER_CASE. A boolean
   variable, parameter or class property starts with `are`, `can`, `did`,

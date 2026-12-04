@@ -1203,11 +1203,12 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // declares no Node globals, so `module` is an unknown identifier to
   // it. Zero sites (2026-09-27).
   'import-x/no-commonjs': 'error',
-  // 4.19's `includeTypes` stays off: a cycle is an evaluation-order
-  // hazard, a binding read before its module has run, and an erased
-  // import evaluates nothing. Type-only cycles are how two modules
-  // describe each other, 118 of them over four of the seven consumers
-  // (2026-12-04, melcloud-api 84).
+  // 4.19's `includeTypes` stays off, on what a cycle is: an
+  // evaluation-order hazard, a binding read before its module has run.
+  // An erased import evaluates nothing, so a cycle that needs one is no
+  // cycle at run time, and two modules whose types describe each other
+  // are how a graph of types is written. Biome's and oxlint's cycle
+  // rules leave type-only imports out by default for the same reason.
   'import-x/no-cycle': 'error',
   'import-x/no-default-export': 'error',
   // `considerReexports` (4.19) holds a barrel to what the rule already
@@ -1234,7 +1235,9 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // `exports`. Zero sites over the eight repositories (2026-12-04).
   'import-x/no-self-package-import': 'error',
   // 4.19's `includeTypes` stays off: a type-only specifier is the
-  // compiler's to resolve (TS2307), its letter case included.
+  // compiler's to resolve, TS2307 for a module that is not there and
+  // TS1149 for one written in another letter case than its file's
+  // (measured 2026-12-04 under TypeScript 7.0 and 6.0).
   'import-x/no-unresolved': ['error', { caseSensitiveStrict: true }],
   'import-x/no-useless-path-segments': 'error',
   'import-x/no-webpack-loader-syntax': 'error',
@@ -2409,20 +2412,18 @@ const sharedPackageJsonRules: NonNullable<Config['rules']> = {
   // lints red on this rule until the re-pin — that red is the
   // point.
   'package-json/no-local-dependencies': 'error',
-  // 1.15: a script that does not run the same everywhere it is run.
-  // The family's scripts run in two places, macOS at the desk and
-  // Ubuntu in the workflows, and that is what `platforms` states: the
-  // rule then reports what differs between the two — BSD and GNU
-  // tools (`sed -i`), bash syntax under dash (`[[ … ]]`), a command
-  // only one of them has (`open`) — and leaves `rm -rf` alone, which
-  // its default, Windows included, reports in the five libraries'
-  // `build`. Windows is not a place these repositories are built: their
-  // gates are bash scripts. Zero sites over the eight manifests
-  // (2026-12-04); suggestions only, no fixer.
-  'package-json/no-nonportable-scripts': [
-    'error',
-    { platforms: ['darwin', 'linux'] },
-  ],
+  // A script runs wherever the package is cloned, built or, through
+  // `prepare`, installed from git, and npm hands it to `sh` on macOS and
+  // Linux and to cmd.exe on Windows. One that only some of them read —
+  // a command one platform lacks (`rm`, `open`), BSD against GNU tools
+  // (`sed -i`), bash syntax under dash (`[[ … ]]`), an inline
+  // `FOO=1 cmd` — fails there and nowhere else. The rule holds every
+  // script to the three platforms, its default, and the `platforms`
+  // option is not the answer to a report: what a script needs beyond a
+  // portable command is Node (`node -e "fs.rmSync(…)"` where a build
+  // purged with `rm -rf`), never a platform taken off the list.
+  // Suggestions only, no fixer.
+  'package-json/no-nonportable-scripts': 'error',
   // Field and collection order are the FORMATTER's:
   // `prettier-plugin-packagejson` (the family's prettier preset)
   // and these two rules all wrap `sort-package-json`, whose orders
