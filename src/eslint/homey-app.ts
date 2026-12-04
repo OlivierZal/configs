@@ -62,9 +62,6 @@ export interface HomeyAppOptions {
   // entries), never a convenience — the shared table states the verdict.
   readonly namespaceImportAllow?: readonly string[]
   readonly templateExpressionAllow?: readonly TemplateExpressionAllowEntry[]
-  // Test files whose Homey driver/device doubles proxy untyped SDK
-  // surfaces; omit when the app has none (ESLint rejects `files: []`).
-  readonly untypedDoubleTestFiles?: readonly string[]
   // App-side wire vocabulary — converters and webview report readers
   // speak the device wire; entries stay filter-scoped per app.
   readonly wireNamingEntries?: readonly unknown[]
@@ -419,10 +416,9 @@ const cssicornZeroThree: NonNullable<ConfigWithExtends['rules']> = {
   'cssicorn/no-ineffective-supports-conditions': 'error',
   'cssicorn/no-ineffective-transitions': 'error',
   'cssicorn/no-invalid-property-references': 'error',
-  // Off in cssicorn's own `recommended`; zero sites, and animating a
-  // layout property is the one CSS performance fault a page cannot see
-  // in its own tests — a latent guard at no cost, like
-  // `no-descending-specificity` above.
+  // Off in cssicorn's own `recommended`. Animating a layout property
+  // is the one CSS performance fault a page cannot see in its own
+  // tests.
   'cssicorn/no-layout-animations': 'error',
   'cssicorn/no-overflow-axis-coercion': 'error',
   // 0.3: reports a `replace` track that overwrites an earlier one, in
@@ -479,28 +475,24 @@ const cssBlock: ConfigWithExtends = {
     // (com.melcloud 65, com.heatzy 4, com.melcloud.extension 10;
     // counted 2026-09-28). Every other invalid property still reports.
     'css/no-invalid-properties': ['error', { allowUnknownVariables: true }],
+    // A logical property follows the writing direction of the
+    // language the page is shown in; a physical one assumes
+    // left-to-right.
     'css/prefer-logical-properties': 'error',
+    // A font size in a relative unit follows the size the reader set.
     'css/relative-font-units': 'error',
-    // Measured family ceiling (com.melcloud's settings/index.css, the
-    // widest corpus, 2026-09-15; the two other apps sit inside it),
-    // one step of headroom on pseudo-classes for the
-    // `:hover:focus-visible` idiom; rises only by a recorded verdict,
-    // like `complexity`. Without limits the entry was inert (every
-    // maximum defaults to Infinity). `maxUniversals: 0` is a measured
-    // absence, not a performance verdict — the `*, *::before` reset
-    // would raise it by verdict.
-    'css/selector-complexity': [
-      'error',
-      {
-        maxAttributes: 2,
-        maxClasses: 3,
-        maxCombinators: 2,
-        maxIds: 1,
-        maxPseudoClasses: 2,
-        maxTypes: 2,
-        maxUniversals: 0,
-      },
-    ],
+    // A selector runs three compounds at most: a longer chain ties a
+    // rule to the shape of the page around the element it styles. Three
+    // is the bound Sass Guidelines' and Primer's stylelint configs both
+    // publish (`selector-max-compound-selectors`). Their other shared
+    // bound, no id selector, is not taken: it answers specificity
+    // nobody can override in a stylesheet many hands share, and a
+    // settings page or a widget is one document its app owns, where an
+    // id names the one element it styles. No other count is bounded:
+    // the rule's maxima default to none, and what a heavy selector
+    // costs, a later rule losing to it, is held by
+    // `cssicorn/no-descending-specificity` and `css/no-important`.
+    'css/selector-complexity': ['error', { maxCompounds: 3 }],
     // Bound to the engine `webviewFloorBlock` derives from — the iOS
     // 16.4 WebKit, never a Chromium — through the one knob the rule
     // has, a Baseline year: a feature passes once every core browser
@@ -554,9 +546,9 @@ const cssBlock: ConfigWithExtends = {
     'cssicorn/lowercase': 'error',
     'cssicorn/no-deprecated-features': 'error',
     // Off in cssicorn's own `recommended` for the noise it makes on
-    // large stylesheets; zero sites here, and source order that follows
-    // specificity is what keeps a later, weaker selector from silently
-    // losing to an earlier one — a latent guard at no cost.
+    // large stylesheets, which a page's own stylesheet is not. Source
+    // order that follows specificity is what keeps a later, weaker
+    // selector from silently losing to an earlier one.
     'cssicorn/no-descending-specificity': 'error',
     'cssicorn/no-duplicate-font-family-names': 'error',
     // Not owned: @eslint/css 2.0 checks duplicate imports and
@@ -709,23 +701,6 @@ const defaultExportBlock = (files: readonly string[]): Config => ({
   },
 })
 
-// Omitted entirely when empty: ESLint rejects `files: []`.
-const untypedDoubleBlock = (files: readonly string[]): Config[] =>
-  files.length > 0
-    ? [
-        {
-          files: [...files],
-          rules: {
-            // Homey driver/device doubles proxy untyped SDK surfaces.
-            '@typescript-eslint/no-explicit-any': 'off',
-            '@typescript-eslint/no-unsafe-assignment': 'off',
-            '@typescript-eslint/no-unsafe-call': 'off',
-            '@typescript-eslint/no-unsafe-member-access': 'off',
-          },
-        },
-      ]
-    : []
-
 // The Homey re-export shim needs the SDK dependency shape the rule
 // cannot see.
 const homeyShimBlock: Config = {
@@ -780,7 +755,6 @@ export const homeyApp = (options: HomeyAppOptions): Config[] => {
     jsdocFiles,
     namespaceImportAllow,
     templateExpressionAllow = [],
-    untypedDoubleTestFiles = [],
     webviewFloorFiles,
     wireNamingEntries = [],
     wireNamingFiles = [],
@@ -815,7 +789,6 @@ export const homeyApp = (options: HomeyAppOptions): Config[] => {
     cssBlock,
     markdownBlock,
     appTestsBlock(naming),
-    ...untypedDoubleBlock(untypedDoubleTestFiles),
     yamlBlock,
     appPackageJsonBlock,
   ])

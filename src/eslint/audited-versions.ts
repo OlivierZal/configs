@@ -265,7 +265,17 @@
  * in between. 65.5.1 to 65.5.6 are fixes, zero new sites; what waits
  * behind the hold is read and not measured: an opt-in `fixExamples` on
  * a processor the presets do not run (65.6), a `publicOnly` option on
- * `require-throws` (65.7), and fixes.
+ * `require-throws` (65.7), and fixes; 2026-12-04, for 10.0.0: no
+ * release read, every verdict of the tables and of the ledger re-read
+ * against the criterion above, each reason with its numbers struck
+ * out. `unicorn/no-break-in-nested-loop` loses `checkContinue`, which
+ * reported what `prefer-continue`'s fixer writes; the four caps and
+ * `prefer-combined-guards`' two options keep their values on a reason
+ * that holds without a count; `css/selector-complexity` keeps the one
+ * bound two published guides share, three compounds, and loses six
+ * maxima fitted to a stylesheet; and the app preset's exemption of
+ * the `any` rules in device suites is gone, the suites typed first
+ * (CLAUDE.md, the 10.0.0 entry).
  */
 export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@eslint/css': '2.0',

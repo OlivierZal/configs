@@ -1019,6 +1019,9 @@ const staticMainRules: NonNullable<Config['rules']> = {
     },
   ],
   '@typescript-eslint/no-import-type-side-effects': 'error',
+  // 0, 1 and 2 read without a name (an origin, a step, a pair or a
+  // half): the numbers Checkstyle's and detekt's `MagicNumber` let
+  // through by default, their -1 apart.
   '@typescript-eslint/no-magic-numbers': [
     'error',
     {
@@ -1148,7 +1151,9 @@ const staticMainRules: NonNullable<Config['rules']> = {
     'always',
     { ignoreConsecutiveComments: true },
   ],
-  // Measured codebase ceiling.
+  // McCabe's bound, the default of Sonar's S1541, where ESLint's is 20.
+  // The family's Sonar profile leaves S1541 inactive, so this rule is
+  // the bound's one holder.
   complexity: ['error', { max: 10 }],
   // Deliberate override of a config-prettier "special rule": the
   // default (all statements braced) never conflicts with Prettier.
@@ -1243,13 +1248,14 @@ const staticMainRules: NonNullable<Config['rules']> = {
   'import-x/no-webpack-loader-syntax': 'error',
   'import-x/unambiguous': 'error',
   'max-classes-per-file': 'error',
-  // Measured codebase ceiling.
+  // Three levels of blocks, the default of Sonar's S134 (inactive in
+  // the family's profile too), where ESLint's is 4.
   'max-depth': ['error', { max: 3 }],
   'max-lines-per-function': 'error',
-  // Measured codebase ceiling (melcloud-api reaches exactly 3 twice),
-  // Promise executors counted: `max-depth` caps blocks, this caps the
-  // callback pyramid. Off in the test block, where `describe` > `it` >
-  // callback > factory nests structurally.
+  // The same three levels for callbacks, Promise executors counted:
+  // `max-depth` caps blocks, this caps the callback pyramid, which
+  // ESLint's default of 10 lets stand. Off in the test block, where
+  // `describe` > `it` > callback > factory nests structurally.
   'max-nested-callbacks': [
     'error',
     { checkConstructorCallCallbacks: true, max: 3 },
@@ -1582,12 +1588,13 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // prefix. Lived in the refusal ledger until unicorn 77 put the rule in
   // `recommended`; a LIVE off since.
   'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
-  // `eslint-plugin-unicorn` 76's `checkContinue` (off by default): an
-  // unlabeled `continue` inside a nested loop, or inside a `switch`
-  // within a loop, reads as ambiguous about what it continues. Measured
-  // 2026-09-22 at zero sites over the eight repositories — adopted as a
-  // latent guard, the way `prefer-rolling-workspace-spec` is.
-  'unicorn/no-break-in-nested-loop': ['error', { checkContinue: true }],
+  // `checkContinue` stays at its default, off: an early guard in a
+  // loop is what `unicorn/prefer-continue` asks for, and what its fixer
+  // writes. With the option on, that fixer's own output is reported
+  // here in a nested loop, with no fix and no way out but extracting
+  // the loop, `no-labels` refusing the label this rule accepts. The
+  // option exists to end that contradiction (unicorn 76).
+  'unicorn/no-break-in-nested-loop': 'error',
   // `eslint-plugin-unicorn` 76's `checkConditionals` (off by default): a
   // value built by guarded `push` calls right after its initialization
   // is built in its literal instead, conditional spreads included. One
@@ -1640,16 +1647,20 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // preset 2026-09-27.
   'unicorn/no-unsafe-dom-html': 'error',
   'unicorn/no-unused-properties': 'error',
-  // `eslint-plugin-unicorn` 76's `checkCompoundConditions` (off by
-  // default): two consecutive guards whose conditions are compound
-  // (`&&`, `??`, a ternary, a negated group) get combined like simple
-  // ones. Measured 2026-09-22 at zero sites over the eight repositories
-  // — adopted as a latent guard. 77's `checkMultiStatementBodies` (off
-  // by default): consecutive guards whose bodies run the same statements
-  // before the same exit are one guard; in TypeScript the rule combines
-  // them only with type information and identical reference types,
-  // which the family's type-aware lint supplies, so the guard is live.
-  // Measured 2026-10-09 at zero sites, syntax-only and type-aware.
+  // Consecutive guards that leave the same way are one guard: the rule
+  // holds it for simple conditions, and the two options, off by
+  // default, hold it wherever it is true. `checkCompoundConditions`:
+  // the shape of a condition (`&&`, `??`, a ternary, a negated group)
+  // changes nothing to it. Upstream leaves those out for the density of
+  // what they merge into, the preference the family settled the other
+  // way for ternaries (`prefer-ternary` at `always`), and the merged
+  // guard lints clean under this table. `checkMultiStatementBodies`:
+  // bodies that run the same statements before the same exit are one
+  // branch written twice, more duplication than the bare exit; in
+  // TypeScript the rule combines them only with type information and
+  // identical reference types, which the family's type-aware lint
+  // supplies. No site over the eight repositories for either
+  // (2026-09-22, 2026-10-09).
   'unicorn/prefer-combined-guards': [
     'error',
     { checkCompoundConditions: true, checkMultiStatementBodies: true },
@@ -2140,7 +2151,9 @@ const sharedTestRules: NonNullable<Config['rules']> = {
   // `vitest` 5 throws on a hoisted API outside the top level; the rule
   // stays as the static, pre-run signal that names the line.
   'vitest/hoisted-apis-on-top': 'error',
-  // Measured codebase ceiling.
+  // The same three levels for suites, where the plugin's default is
+  // 5: a test read under four titles has lost its subject. RuboCop's
+  // `RSpec/NestedGroups` holds the same bound by default.
   'vitest/max-nested-describe': ['error', { max: 3 }],
   'vitest/no-alias-methods': 'error',
   'vitest/no-conditional-in-test': 'error',

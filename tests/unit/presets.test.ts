@@ -20,25 +20,8 @@ const appPreset = homeyApp({
   bundledSourceGlobs: ['settings/**'],
   defaultExportFiles: ['api.mts', 'app.mts'],
   jsdocFiles: ['lib/**/*.mts'],
-  untypedDoubleTestFiles: ['tests/unit/app.test.ts'],
   webviewFloorFiles: ['settings/**/*.mts'],
 })
-
-const noDoublesPreset = homeyApp({
-  bundledSourceGlobs: ['settings/**'],
-  defaultExportFiles: ['api.mts', 'app.mts'],
-  jsdocFiles: ['lib/**/*.mts'],
-  webviewFloorFiles: ['settings/**/*.mts'],
-})
-
-const untypedDoubleBlockOf = (
-  preset: typeof appPreset,
-): (typeof appPreset)[number] | undefined =>
-  preset.find(
-    (entry) =>
-      entry.rules?.['@typescript-eslint/no-explicit-any'] === 'off' &&
-      entry.rules['@typescript-eslint/no-unsafe-call'] === 'off',
-  )
 
 const libraryPreset = library({
   wireNamingEntries: [
@@ -94,7 +77,6 @@ const presets = [
       'README.md',
       '.github/workflows/ci.yml',
       'tests/unit/x.test.ts',
-      'tests/unit/app.test.ts',
       'eslint.config.ts',
       'typedoc.config.js',
     ],
@@ -156,7 +138,7 @@ const warnRules = (rules: Record<string, unknown>): string[] =>
 
 // The type-checked main block is the one that enables the project
 // service; scoped blocks legitimately override it for their own files.
-const mainRulesOf = (preset: typeof appPreset): Record<string, unknown> =>
+const mainRulesOf = (preset: typeof appPreset): NonNullable<Config['rules']> =>
   preset.find(
     (entry) =>
       entry.languageOptions?.parserOptions !== undefined &&
@@ -280,28 +262,24 @@ describe(homeyApp, () => {
     )
   })
 
-  it('should scope the untyped-double offs to the given files', () => {
-    expect(untypedDoubleBlockOf(appPreset)?.files).toStrictEqual([
-      'tests/unit/app.test.ts',
-    ])
-  })
+  // A suite is typed like the code it tests: no block of the preset
+  // takes the `any` rules away from a test file, an app's own double of
+  // its device included.
+  it.each(['tests/unit/x.test.ts', 'tests/unit/app.test.ts'])(
+    'should hold %s to the any rules',
+    async (file) => {
+      const rules = await resolveRules(appPreset, file)
 
-  it('should omit the untyped-double block when no files are given', () => {
-    expect(untypedDoubleBlockOf(noDoublesPreset)).toBeUndefined()
-  })
-
-  // ESLint rejects `files: []` at config normalization, so a real
-  // calculation is the lock: an unconditional block would throw here.
-  it('should stay a valid config with the block omitted', async () => {
-    const eslint = new ESLint({
-      overrideConfig: noDoublesPreset,
-      overrideConfigFile: true,
-    })
-
-    await expect(
-      eslint.calculateConfigForFile('app.mts'),
-    ).resolves.toBeDefined()
-  })
+      expect(
+        [
+          '@typescript-eslint/no-explicit-any',
+          '@typescript-eslint/no-unsafe-assignment',
+          '@typescript-eslint/no-unsafe-call',
+          '@typescript-eslint/no-unsafe-member-access',
+        ].map((rule) => severityOf(rules[rule])),
+      ).toStrictEqual([2, 2, 2, 2])
+    },
+  )
 })
 
 // The HTML handover is the one place `eslint-config-prettier` cannot
@@ -528,6 +506,26 @@ describe('css baseline floor', () => {
   })
 })
 
+// A selector is held to three compounds, the bound the published
+// selector guides share, and to no other count: an id, a universal
+// reset and a class-heavy compound are not what the rule is asked to
+// report.
+describe('css selector depth', () => {
+  it('should report a selector four compounds deep', async () => {
+    await expect(
+      lintCss('.a .b .c .d {\n  color: red;\n}\n'),
+    ).resolves.toStrictEqual(['css/selector-complexity'])
+  })
+
+  it('should accept three compounds, an id, a reset and a class-heavy compound', async () => {
+    await expect(
+      lintCss(
+        '*,\n*::before {\n  color: red;\n}\n\n.a.b.c.d {\n  color: blue;\n}\n\n#a > .b + .c {\n  color: green;\n}\n',
+      ),
+    ).resolves.toStrictEqual([])
+  })
+})
+
 // The one pseudo-element the three settings pages need — hiding a
 // `<summary>` marker on the WebKit the floor admits — is allowed by
 // exact name, and every other unknown selector still reports. The rule
@@ -747,6 +745,97 @@ describe('the HTML block and unicorn 77', () => {
 // compile under `lib: DOM` in a library-preset repo. The one that has
 // only JSX and HTML visitors stays in the HTML block.
 // The two ternary rules split one policy by syntactic domain —
+// `unicorn/prefer-continue` asks for an early guard in a loop and
+// writes it. In a nested loop `unicorn/no-break-in-nested-loop` reports
+// that guard once `checkContinue` is on, and `no-labels` refuses the
+// label it accepts: two rules of one table, one writing what the other
+// reports. The table's own entries run here over the block form of a
+// guard: fixed, it reports nothing, and a `break` at the same place
+// still does.
+const nestedLoop = (
+  body: string,
+): string => `export const run = (groups, validate, save) => {
+  for (const group of groups) {
+    for (const item of group) {
+${body}
+    }
+  }
+}
+`
+
+const lintNestedLoop = async (
+  preset: typeof appPreset,
+  body: string,
+): Promise<{ output: string | undefined; ruleIds: (string | null)[] }> => {
+  const {
+    'no-labels': labels,
+    'unicorn/no-break-in-nested-loop': nestedBreak,
+  } = mainRulesOf(preset)
+  const eslint = new ESLint({
+    fix: true,
+    overrideConfig: [
+      {
+        files: ['**/*.ts'],
+        languageOptions: { parser },
+        plugins: { unicorn },
+        rules: {
+          'no-labels': labels,
+          'unicorn/no-break-in-nested-loop': nestedBreak,
+          'unicorn/prefer-continue': 'error',
+        },
+      },
+    ],
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(nestedLoop(body), {
+    filePath: 'src/loops.ts',
+  })
+  return {
+    output: result?.output,
+    ruleIds: result?.messages.map(({ ruleId }) => ruleId) ?? [],
+  }
+}
+
+describe.each(presets)(
+  'guards in nested loops via $presetName',
+  ({ files, preset }) => {
+    // The run below states the rule bare, which is what the preset
+    // does: live, and at the plugin's own options.
+    it('should run prefer-continue as the plugin ships it', async () => {
+      const [file = ''] = files
+      const rules = await resolveRules(preset, file)
+
+      expect(severityOf(rules['unicorn/prefer-continue'])).toBe(2)
+      expect(mainRulesOf(preset)).not.toHaveProperty('unicorn/prefer-continue')
+    })
+
+    it('should accept the guard prefer-continue writes', async () => {
+      const { output, ruleIds } = await lintNestedLoop(
+        preset,
+        `      if (item.isValid) {
+        validate(item)
+        save(item)
+      }`,
+      )
+
+      expect(output).toContain('continue')
+      expect(ruleIds).toStrictEqual([])
+    })
+
+    it('should still report a break', async () => {
+      const { ruleIds } = await lintNestedLoop(
+        preset,
+        `      if (!item.isValid) {
+        break
+      }
+      save(item)`,
+      )
+
+      expect(ruleIds).toStrictEqual(['unicorn/no-break-in-nested-loop'])
+    })
+  },
+)
+
 // `prefer-ternary` turns `if`/`else` statements into ternaries,
 // `prefer-minimal-ternary` moves existing ternaries into their varying
 // part — and the author gives their shape options the same meaning. The
