@@ -1,6 +1,8 @@
 // The published-library family preset: everything the API clients
 // share. Each library's overlay keeps only its documented verdicts
 // (ignores, `'off'` ledgers) and its wire-protocol naming entry.
+import { readFileSync } from 'node:fs'
+
 import type { Linter } from 'eslint'
 import { type Config, defineConfig } from 'eslint/config'
 import { globs as tsGlobs } from 'typescript-eslint'
@@ -37,6 +39,10 @@ import {
  * vocabulary and where it speaks it. The family policy is the preset's.
  */
 export interface LibraryOptions {
+  // Files something other than a module of the repository loads by its
+  // path, beyond the family's conventions and the modules the manifest
+  // publishes (a stand-in server a test spawns).
+  readonly entryPointFiles?: readonly string[]
   // The wire-protocol naming entry (e.g. a `__brand` sentinel or split
   // register names) spliced into the naming convention.
   readonly wireNamingEntries?: readonly unknown[]
@@ -56,8 +62,48 @@ const libraryNaming = (
   extraEntries: wireNamingEntries,
 })
 
+// A module a consumer imports, as the manifest's `exports` map names
+// it: a file the build emits, the module or its declarations.
+const PUBLISHED_MODULE = /^\.\/dist\/(?<module>.+)\.(?:d\.ts|js)$/v
+
+const stringLeaves = (node: unknown): string[] => {
+  if (typeof node === 'string') {
+    return [node]
+  }
+  return typeof node === 'object' && node !== null
+    ? Object.values(node).flatMap((child) => stringLeaves(child))
+    : []
+}
+
+/**
+ * The source modules a library publishes, read off its manifest: every
+ * `./dist/<module>.js` or `.d.ts` its `exports` map names is
+ * `src/<module>.ts`, the family's libraries building `src` into `dist`.
+ * The map is where a library states what a consumer may import, so
+ * nothing restates it for the linter.
+ * @param manifest - The parsed `package.json`.
+ * @returns The source paths, each once, in the order the map names them.
+ */
+export const publishedEntryPoints = (manifest: unknown): string[] => {
+  const exportsMap =
+    typeof manifest === 'object' && manifest !== null && 'exports' in manifest
+      ? manifest.exports
+      : undefined
+  const published = stringLeaves(exportsMap)
+    .map((target) => PUBLISHED_MODULE.exec(target)?.groups?.module)
+    .filter((module) => module !== undefined)
+    .map((module) => `src/${module}.ts`)
+  return [...new Set(published)]
+}
+
+// The manifest of the repository being linted: ESLint runs from its
+// root, where the preset is called.
+const readManifest = (): unknown =>
+  JSON.parse(readFileSync('package.json', 'utf8'))
+
 const libraryMainBlock = (
   naming: NamingConventionOptions,
+  entryPointFiles: readonly string[],
 ): ConfigWithExtends => ({
   extends: mainExtends,
   files: [tsGlobs.ts, '*.config.{js,mjs}'],
@@ -65,6 +111,7 @@ const libraryMainBlock = (
   plugins: { '@stylistic': stylistic, perfectionist },
   rules: {
     ...sharedMainRules({
+      entryPointFiles,
       extraneous: {
         devDependencies: [configFileGlob, 'tests/**'],
         includeTypes: true,
@@ -170,14 +217,22 @@ const libraryPackageJsonRules: NonNullable<Config['rules']> = {
  * @returns The flat config blocks, in the order ESLint applies them.
  */
 export const library = (options: LibraryOptions = {}): Config[] => {
-  const { wireNamingEntries = [], wireNamingFiles = [] } = options
+  const {
+    entryPointFiles = [],
+    wireNamingEntries = [],
+    wireNamingFiles = [],
+  } = options
   const naming = libraryNaming(wireNamingEntries)
   const isScoped = wireNamingFiles.length > 0
+  const entryPoints = [
+    ...publishedEntryPoints(readManifest()),
+    ...entryPointFiles,
+  ]
 
   return defineConfig([
     linterOptionsBlock,
     jsdocBlock(['src/**/*.ts'], { isPublished: true }),
-    libraryMainBlock(isScoped ? libraryNaming([]) : naming),
+    libraryMainBlock(isScoped ? libraryNaming([]) : naming, entryPoints),
     // After the main block, so the scoped files win the override.
     ...(isScoped ? [wireNamingBlock(wireNamingFiles, naming)] : []),
     // The core policy, never the wire's (a config file speaks no wire),

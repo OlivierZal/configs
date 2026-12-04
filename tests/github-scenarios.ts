@@ -5,7 +5,7 @@
 // the token, the CI workflow file).
 import type { Outage } from './stub-server.ts'
 
-export interface Run {
+interface Run {
   readonly conclusion: string | null
   readonly event: string
   readonly head_branch: string

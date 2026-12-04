@@ -157,13 +157,12 @@ test or document pinned the subpaths, six one-line imports moved with
 the adoption.
 
 Pinned by a runtime test of the barrel's export names, because the
-rule that would report an unused export cannot:
-`import-x/no-unused-modules` is inert under ESLint 10 — the plugin
-returns no visitor without the FileEnumerator API, and the family's
-`suppressMissingFileEnumeratorAPIWarning` is that fact acknowledged. It
-stays at `error` so the verdict re-arms when import-x ships its
-replacement; nothing leans on it meanwhile, and this repo's overlay no
-longer turns it off with a reason that was false twice over.
+rule that reports an unused export cannot judge a published one:
+`import-x/no-unused-modules` reads one repository, and what a package
+publishes is imported from another. The rule reports again since 9.2.0
+(Plugin triage), and a published module is one of the files the presets
+keep it off, so a dead name in the barrel is still this test's to
+catch.
 
 ## Pin doctrine
 
@@ -1491,6 +1490,81 @@ malformed attributes is partial: an attribute with no name
 in `no-duplicate-attrs`, both recommended, so such a page fails the
 lint either way, with its file and line. A table move and nothing
 else: a patch.
+
+9.2.0 reads eslint 10.16, import-x 4.19 and package-json 1.15
+(2026-12-04), measured with a pack of the bumped tree in copies of the
+seven consumers: each repository's own lint first, then a probe config
+extending it for the candidates. One release changes what the family's
+lint says. import-x 4.19 lists a repository's files itself, where
+ESLint 10 had removed the API `no-unused-modules` listed them with, and
+the entry the main table had kept at `error` for that day reports
+again: 743 times over the eight repositories. The rule holds every file
+to two premises, that a module exports and that another module of the
+repository imports what it exports. 720 of the reports are on files
+neither premise holds for, because something other than a module loads
+them by their path: a tool its root config, the test runner a test
+file, the compiler a compile-time guard or an ambient declaration, node
+a script, a consumer what a library publishes, the SDK loader an app's
+entry files. Those files are NAMED, and every other file is held to
+both premises, a test helper as much as a source module: the family's
+conventions in one pattern (`loadedByPathGlob`), a library's published
+modules read off its manifest's `exports` map (`./dist/<module>.js` is
+`src/<module>.ts`, so the map stays the one statement of what is
+published), an app's `defaultExportFiles`, and what a repository adds
+through `entryPointFiles`, an option both presets gain (the setup file
+com.melcloud points vitest at, the two stand-in servers this
+repository's script suites spawn). The 23 reports left are exports no
+module imports, two here and 21 over melcloud-api and the three apps,
+removed by this release and its adoptions.
+Three facts of the rule shape that entry, read in its source and
+measured. It resolves its patterns against the node process cwd, which
+no option moves, ESLint's `cwd` included: a lint run starts at the
+repository root, as `npm run lint` does, and the presets suite, which
+lints fixtures of other trees from this one, turns the rule off in that
+harness for this reason alone. It stops the run on a pattern that
+matches no file (`No files matching the pattern "scripts/**" were
+found.`, five consumers out of seven on the first probe): the
+conventions are therefore the alternatives of ONE brace group, found as
+soon as one of them is, and a file named in `defaultExportFiles` or
+`entryPointFiles` has to exist. And its own reading of a manifest knows
+`main`, `bin` and `browser`, not `exports`, which is why the presets
+read the map. `tests/fixtures/unused-modules` is a project of its own,
+linted from its root by a process of its own, without a `scripts`
+directory: the one run that shows the split.
+The same release brings `no-self-package-import`, adopted in the shared
+table (a package that imports itself by name is served what its
+`exports` map names, the built copy, a second instance beside the
+source and a stale one until the next build), and `considerReexports`
+on `no-duplicates`, taken; zero sites each. `includeTypes` stays off
+twice, reasoned at each rule site: on `no-cycle`, 118 type-only cycles
+over four consumers (melcloud-api 84), none of them the hazard the rule
+exists for, a binding read before its module has run; on
+`no-unresolved`, a type-only specifier being the compiler's to resolve.
+`transitiveDependencies` of `no-extraneous-dependencies` is not taken,
+a module importing what its own manifest declares; the other new
+options sit on rules no table configures.
+package-json 1.15 brings `no-nonportable-scripts`, adopted in the
+shared table with `platforms` set to the two places the family's
+scripts run, macOS at the desk and Ubuntu in the workflows: zero sites
+there, where a probe manifest still reports `sed -i`, `open` and
+`[[ … ]]`. At its default, Windows included, it reports the `rm -rf` of
+the five libraries' `build`, for a platform no gate of the family runs
+on. eslint 10.16 is suggestions and behaviour, yml 3.10.1 a fix to a
+rule the YAML block leaves to Prettier; zero new sites.
+jsdoc is read to 65.7 and HELD at 65.5.6, the second pin of the hold
+8.12.0 placed: from 65.5.7 the plugin depends on
+`@typescript-eslint/utils` at `^8.74.0`, which 8.72.2 does not satisfy,
+so npm nests a second typescript-eslint beneath it, and with it the
+parser that hold keeps out. On the lock npm 11 writes, npm 10's
+`npm ci` stops (`Missing: @typescript/native@7.1.0-dev.20261202.1 from
+lock file`). The ledger's suite holds it by the tree, one copy of
+`@typescript-eslint/typescript-estree` whoever the dependent, since a
+patch is what the ledger's `major.minor` does not see, and
+`.github/dependabot.yml` ignores the releases in between; both go the
+day the first hold lifts. What waits behind it is read and not
+measured: an opt-in `fixExamples` on a processor the presets do not
+run, a `publicOnly` on `require-throws`, and fixes. An option on both
+presets and two rules that can report: a minor.
 
 Maintenance is a gate — an unmaintained plugin is refused regardless of
 coverage — and the claim is scoped to what was measured: the three

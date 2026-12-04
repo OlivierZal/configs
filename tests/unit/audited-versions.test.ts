@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 import { AUDITED_PLUGIN_VERSIONS } from '../../src/eslint/audited-versions.ts'
-import { asArray, asRecord, repoRoot } from '../helpers.ts'
+import { asArray, asRecord, asString, repoRoot } from '../helpers.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 const majorMinor = (version: string): string =>
@@ -45,6 +45,21 @@ const ignoredVersions = (name: string): readonly unknown[] =>
     .map((entry) => asRecord(entry, 'ignore entry'))
     .filter((entry) => entry['dependency-name'] === name)
     .flatMap((entry) => asArray(entry.versions ?? [], 'versions'))
+
+const lock = asRecord(
+  JSON.parse(readFileSync(path.join(repoRoot, 'package-lock.json'), 'utf8')),
+  'package-lock.json',
+)
+
+// Every copy of a package the lock holds: the hoisted one, and one
+// under each dependent that asks for a version the hoisted one does not
+// satisfy.
+const lockedVersions = (name: string): string[] =>
+  Object.entries(asRecord(lock.packages, 'packages'))
+    .filter(([location]) => location.endsWith(`node_modules/${name}`))
+    .map(([location, entry]) =>
+      asString(asRecord(entry, location).version, `the version of ${location}`),
+    )
 
 // Dependabot moves the pins; nobody reads what a release added unless
 // something stops the bump. This is that something: a plugin whose
@@ -120,5 +135,25 @@ describe('audited plugin versions', () => {
 
   it('should hold typescript-eslint at the minor that ignore protects', () => {
     expect(AUDITED_PLUGIN_VERSIONS['typescript-eslint']).toBe('8.72')
+  })
+
+  // The hold reaches whatever depends on a typescript-eslint the held
+  // one does not satisfy: npm nests a second one beneath that dependent,
+  // and with it the parser the hold keeps out. eslint-plugin-jsdoc does
+  // from 65.5.7 (`@typescript-eslint/utils` at `^8.74.0`) and stays at
+  // 65.5.6, a patch the ledger's `major.minor` does not see. So the
+  // clause is the tree, whoever the dependent: one copy of the parser,
+  // the held one. The `ignore` that goes with it spares a pull request
+  // this clause would fail every week.
+  it('should hold a single typescript-eslint parser in the tree', () => {
+    expect(
+      lockedVersions('@typescript-eslint/typescript-estree').map((version) =>
+        majorMinor(version),
+      ),
+    ).toStrictEqual(['8.72'])
+  })
+
+  it('should keep Dependabot off the eslint-plugin-jsdoc that brings a second', () => {
+    expect(ignoredVersions('eslint-plugin-jsdoc')).toStrictEqual(['>=65.5.7'])
   })
 })

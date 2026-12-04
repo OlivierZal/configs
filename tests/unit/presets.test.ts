@@ -1,4 +1,6 @@
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import path from 'node:path'
 
 import type { Config } from 'eslint/config'
 import { ESLint } from 'eslint'
@@ -9,9 +11,9 @@ import stylistic from '@stylistic/eslint-plugin'
 import unicorn from 'eslint-plugin-unicorn'
 
 import { homeyApp } from '../../src/eslint/homey-app.ts'
-import { library } from '../../src/eslint/library.ts'
+import { library, publishedEntryPoints } from '../../src/eslint/library.ts'
 import { jsdocBlock, mainLanguageOptions } from '../../src/eslint/shared.ts'
-import { asArray, asRecord } from '../helpers.ts'
+import { asArray, asRecord, asString, repoRoot } from '../helpers.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 const appPreset = homeyApp({
@@ -905,6 +907,31 @@ describe.each([
   })
 })
 
+// `no-nonportable-scripts` is told where the family's scripts run,
+// macOS and Linux, and reports what differs between the two: BSD sed
+// takes the argument after `-i` for a backup suffix, GNU sed for the
+// script. What only Windows lacks is left alone, and both baselines
+// say so: this repository's `build` opens on `rm -rf`.
+describe.each([
+  { manifest: appManifest, preset: appPreset, presetName: 'homeyApp' },
+  { manifest: packageJson, preset: libraryPreset, presetName: 'library' },
+])('portable scripts via $presetName', ({ manifest, preset }) => {
+  it('should report a script macOS and Linux run differently', async () => {
+    await expect(
+      lintManifest(preset, {
+        ...manifest,
+        scripts: {
+          ...asRecord(manifest.scripts, 'scripts'),
+          stamp: "sed -i 's/0.0.0/1.0.0/' version.txt",
+        },
+      }),
+    ).resolves.toStrictEqual({
+      name: manifest.name,
+      ruleIds: ['package-json/no-nonportable-scripts'],
+    })
+  })
+})
+
 describe(library, () => {
   it('should carry no webview floor anywhere', () => {
     // Plugin objects are circular; rule maps are the floor's only home.
@@ -971,6 +998,12 @@ const lintFixture = async (
             tsconfigRootDir: cwd,
           },
         },
+        // The one rule that reads a project rather than a file, and it
+        // takes the project from the node process cwd as well, which no
+        // option moves: this repository, whatever fixture is linted. Its
+        // own run starts a process in a project of its own (`modules
+        // nothing imports` below).
+        rules: { 'import-x/no-unused-modules': 'off' },
       },
     ],
     overrideConfigFile: true,
@@ -1206,6 +1239,177 @@ describe('import resolution', () => {
       ).resolves.toContain('import-x/no-unresolved')
     },
   )
+})
+
+// `import-x/no-unused-modules` is the one rule that reads a project
+// rather than a file: it lists the files under the node process cwd and
+// holds each to two premises, that a module exports and that another
+// module of the project imports what it exports. The presets name the
+// files neither premise holds for, and only a project of its own shows
+// the split, linted the way a consumer lints: a process started at its
+// root, whose config calls the preset. The project has no `scripts`
+// directory, as an app has none, and the run completes all the same:
+// the rule stops on a pattern that matches no file.
+const unusedModulesRule = 'import-x/no-unused-modules'
+
+const loadedByPath =
+  '{*.config.{js,mjs,mts,ts},tests/**/*.test.ts,tests/types/**/*.ts,**/*.d.ts,scripts/**}'
+
+const unusedModulesProject = fileURLToPath(
+  new URL('../fixtures/unused-modules/', import.meta.url),
+)
+
+const unusedModulesReportsOf = (result: unknown): string[] => {
+  const { filePath, messages } = asRecord(result, 'a lint result')
+  const file = path.relative(
+    unusedModulesProject,
+    asString(filePath, 'filePath'),
+  )
+  return asArray(messages, 'messages')
+    .map((message) => asRecord(message, 'a message'))
+    .filter(({ ruleId }) => ruleId === unusedModulesRule)
+    .map(({ message }) => `${file}: ${asString(message, 'message')}`)
+}
+
+const lintUnusedModulesProject = (): string[] => {
+  const { stderr, stdout } = spawnSync(
+    process.execPath,
+    [
+      path.join(repoRoot, 'node_modules/eslint/bin/eslint.js'),
+      '.',
+      '--format',
+      'json',
+    ],
+    { cwd: unusedModulesProject, encoding: 'utf8' },
+  )
+  // A run that stops prints no results: say why instead of failing on
+  // the parse.
+  if (stdout === '') {
+    throw new Error(stderr)
+  }
+  return asArray(JSON.parse(stdout), 'the lint results')
+    .flatMap((result) => unusedModulesReportsOf(result))
+    .toSorted((first, second) => first.localeCompare(second, 'en'))
+}
+
+describe('modules nothing imports', () => {
+  // Left alone: `src/index.ts`, which the manifest publishes, the two
+  // root configs, the ambient declaration, the test file, the
+  // compile-time guard under `tests/types`, and `tests/stand-in.ts`,
+  // which the project's config names. Each exports nothing, or nothing a
+  // module imports. What is reported is a module like any other, the
+  // test helper as much as the source.
+  it(
+    'should hold a project to both premises, what is loaded by its path apart',
+    { timeout: 60_000 },
+    () => {
+      expect(lintUnusedModulesProject()).toStrictEqual([
+        "src/internal.ts: exported declaration 'unused' not used within other modules",
+        'src/orphan.ts: No exports found',
+        "tests/helpers.ts: exported declaration 'spare' not used within other modules",
+      ])
+    },
+  )
+
+  it('should name what the SDK loader takes by its path, then what an app adds', () => {
+    const rules = mainRulesOf(
+      homeyApp({
+        bundledSourceGlobs: ['settings/**'],
+        defaultExportFiles: ['api.mts', 'app.mts'],
+        entryPointFiles: ['tests/setup.ts'],
+        jsdocFiles: ['lib/**/*.mts'],
+        webviewFloorFiles: ['settings/**/*.mts'],
+      }),
+    )
+
+    expect(rules[unusedModulesRule]).toStrictEqual([
+      'error',
+      {
+        ignoreExports: [loadedByPath, 'api.mts', 'app.mts', 'tests/setup.ts'],
+        missingExports: true,
+        unusedExports: true,
+      },
+    ])
+  })
+
+  // The suite runs from this repository's root, so the manifest the
+  // preset reads is this package's own: five modules published, the
+  // tsconfig bases and the manifest itself passed over.
+  it('should name what the manifest publishes, then what a library adds', () => {
+    const rules = mainRulesOf(
+      library({ entryPointFiles: ['tests/stand-in.ts'] }),
+    )
+
+    expect(rules[unusedModulesRule]).toStrictEqual([
+      'error',
+      {
+        ignoreExports: [
+          loadedByPath,
+          'src/eslint/index.ts',
+          'src/prettier/index.ts',
+          'src/typedoc/index.ts',
+          'src/vitest/coverage.ts',
+          'src/vitest/swc.ts',
+          'tests/stand-in.ts',
+        ],
+        missingExports: true,
+        unusedExports: true,
+      },
+    ])
+  })
+})
+
+describe(publishedEntryPoints, () => {
+  it.each([
+    {
+      manifest: { exports: './dist/index.js' },
+      modules: ['src/index.ts'],
+      shape: 'a map that is one target',
+    },
+    {
+      manifest: {
+        exports: {
+          '.': { default: './dist/index.js', types: './dist/index.d.ts' },
+          './classic': {
+            import: {
+              default: './dist/classic/index.js',
+              types: './dist/classic/index.d.ts',
+            },
+          },
+        },
+      },
+      modules: ['src/index.ts', 'src/classic/index.ts'],
+      shape: 'the targets under any depth of conditions',
+    },
+    {
+      manifest: {
+        exports: {
+          '.': { import: './dist/index.js', require: './dist/index.js' },
+        },
+      },
+      modules: ['src/index.ts'],
+      shape: 'a module two conditions name, once',
+    },
+    {
+      manifest: { exports: { './types': { types: './dist/types.d.ts' } } },
+      modules: ['src/types.ts'],
+      shape: 'a module published for its types alone',
+    },
+    {
+      manifest: {
+        exports: {
+          './internal/*': null,
+          './package.json': './package.json',
+          './tsconfig/app': './tsconfig-bases/app.json',
+        },
+      },
+      modules: [],
+      shape: 'no target outside the build, nor a closed subpath',
+    },
+    { manifest: { name: 'unpublished' }, modules: [], shape: 'no map' },
+  ])('should read $shape', ({ manifest, modules }) => {
+    expect(publishedEntryPoints(manifest)).toStrictEqual(modules)
+  })
 })
 
 // `prefer-ternary` at the preset's `always` is pinned by what it DOES:

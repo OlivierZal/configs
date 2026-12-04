@@ -10,6 +10,8 @@ const config: Config[] = defineConfig([
   // several carry deliberate violations.
   { ignores: ['coverage/', 'dist/', 'tests/fixtures/'] },
   ...library({
+    // The stand-ins the script suites spawn with node, by their path.
+    entryPointFiles: ['tests/github-stub.ts', 'tests/sonar-stub.ts'],
     wireNamingEntries: [
       // This repo's domain vocabulary: rule options keyed by
       // tool-imposed names (AST node types for `prefer-destructuring`

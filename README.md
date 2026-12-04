@@ -143,20 +143,24 @@ const config: Config[] = defineConfig([
 export default config
 ```
 
-| Option                    | Required | What it does                                                                                                                                                         |
-| ------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bundledSourceGlobs`      | yes      | The sources the app bundles (settings pages, widgets). Like the root config files, `scripts/**` and `tests/**`, they may import devDependencies.                     |
-| `defaultExportFiles`      | yes      | The files Homey loads a default export from (`api.mts`, `app.mts`, drivers, devices). A default export is required there; elsewhere only root config files have one. |
-| `jsdocFiles`              | yes      | The files whose doc blocks are checked. No block is required, but one that exists must be complete (next section).                                                   |
-| `webviewFloorFiles`       | yes      | The sources that run in the phone webview, held to the webview floor (below).                                                                                        |
-| `namespaceImportAllow`    | no       | The modules that may be imported as `import * as X`. Any other value namespace import is an error; `import type * as X` always passes.                               |
-| `templateExpressionAllow` | no       | The types a template literal may interpolate besides strings, as `{ from, name }` entries such as `{ from: 'lib', name: 'URLSearchParams' }`.                        |
-| `untypedDoubleTestFiles`  | no       | The test files where `any` and unsafe assignments, calls and member accesses are accepted, for doubles of untyped Homey SDK surfaces.                                |
-| `wireNamingEntries`       | no       | Extra naming entries, for the names a device or an API imposes (next section).                                                                                       |
-| `wireNamingFiles`         | no       | The globs where those entries apply. Left out, they apply to the whole app, root config files apart.                                                                 |
+| Option                    | Required | What it does                                                                                                                                                           |
+| ------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bundledSourceGlobs`      | yes      | The sources the app bundles (settings pages, widgets). Like the root config files, `scripts/**` and `tests/**`, they may import devDependencies.                       |
+| `defaultExportFiles`      | yes      | The files Homey loads a default export from (`api.mts`, `app.mts`, drivers, devices). A default export is required there; elsewhere only root config files have one.   |
+| `jsdocFiles`              | yes      | The files whose doc blocks are checked. No block is required, but one that exists must be complete (next section).                                                     |
+| `webviewFloorFiles`       | yes      | The sources that run in the phone webview, held to the webview floor (below).                                                                                          |
+| `entryPointFiles`         | no       | The other files that something other than a module of the app loads by its path, such as a setup file the test runner is pointed at (see "What both presets enforce"). |
+| `namespaceImportAllow`    | no       | The modules that may be imported as `import * as X`. Any other value namespace import is an error; `import type * as X` always passes.                                 |
+| `templateExpressionAllow` | no       | The types a template literal may interpolate besides strings, as `{ from, name }` entries such as `{ from: 'lib', name: 'URLSearchParams' }`.                          |
+| `untypedDoubleTestFiles`  | no       | The test files where `any` and unsafe assignments, calls and member accesses are accepted, for doubles of untyped Homey SDK surfaces.                                  |
+| `wireNamingEntries`       | no       | Extra naming entries, for the names a device or an API imposes (next section).                                                                                         |
+| `wireNamingFiles`         | no       | The globs where those entries apply. Left out, they apply to the whole app, root config files apart.                                                                   |
 
 `defaultExportFiles`, `jsdocFiles` and `webviewFloorFiles` each take at
-least one glob: ESLint rejects an empty `files` list.
+least one glob: ESLint rejects an empty `files` list. Each entry of
+`defaultExportFiles` and of `entryPointFiles` must match a file: the
+lint stops on one that matches none
+(`No files matching the pattern "…" were found.`).
 
 The preset also accepts multi-segment snake_case keys such as
 `measure_temperature`. Prettier formats the HTML: do not exclude
@@ -164,9 +168,11 @@ The preset also accepts multi-segment snake_case keys such as
 
 ### Lint a published library
 
-`library()` takes no argument, as in the quick start, or the two naming
-options of `homeyApp`. Each of the `wireNamingEntries` is an option
-object of `@typescript-eslint/naming-convention`, such as
+`library()` takes no argument, as in the quick start, or three of the
+options of `homeyApp`: `entryPointFiles`, with the same meaning and the
+same constraint, and the two naming options. Each of the
+`wireNamingEntries` is an option object of
+`@typescript-eslint/naming-convention`, such as
 `{ filter: { match: true, regex: '^__brand$' }, format: null, selector: 'typeProperty' }`.
 Anchor every `filter` (`^…$`): an open-ended pattern also applies to
 quoted keys such as `'Content-Type'`, which are otherwise left alone.
@@ -211,6 +217,18 @@ later features that engine does ship, such as `String#isWellFormed` and
 - A config file assigns its configuration to an annotated constant and
   exports that constant, as the examples here do:
   `export default defineConfig([...])` is reported.
+- A module exports something, and each of its exports is imported by
+  another module of the repository: an export nothing imports is
+  reported, and so is a file without any. A file that something else
+  loads by its path is held to neither: a root config file,
+  `tests/**/*.test.ts`, `tests/types/**/*.ts`, a `.d.ts`, `scripts/**`,
+  the `defaultExportFiles` of an app, and the modules a library
+  publishes, read off the `exports` map of its `package.json`
+  (`./dist/index.js` stands for `src/index.ts`). Name any other such
+  file in `entryPointFiles`.
+- A `package.json` script runs the same on macOS and on Linux: `sed -i`,
+  syntax only bash reads and a command only one of the two has are
+  reported.
 - Names are camelCase, types PascalCase, type parameters start with `T`,
   and a variable may also be PascalCase or UPPER_CASE. A boolean
   variable, parameter or class property starts with `are`, `can`, `did`,
