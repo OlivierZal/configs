@@ -46,7 +46,8 @@ again.
 Written at the head of this file because the discussion came back at
 every reading (the owner's rule: 2026-09-27, 2026-11-09, 2026-12-04).
 9.2.0 took an option of `package-json/no-nonportable-scripts` where its
-five reports were not, and 9.3.0 undid it the same day (Plugin triage).
+five reports were not, and 9.3.0 undid it the same day; 10.0.0 then
+re-read every earlier verdict against it (Plugin triage).
 
 ## The boundary (the reason this package exists at all)
 
@@ -912,7 +913,8 @@ the one the preset resolves (the recipe below says why that proof
 exists). unicorn 76 adds no rule: three opt-in options and two
 widenings. `no-break-in-nested-loop`'s `checkContinue` and
 `prefer-combined-guards`' `checkCompoundConditions` measured at zero
-sites and are adopted as latent guards; `no-immediate-mutation`'s
+sites and are adopted as latent guards (a count for a reason: 10.0.0
+re-reads both, below); `no-immediate-mutation`'s
 `checkConditionals` measured at ONE site — api-core's ordered policy
 builder — and is REFUSED at the rule site: the conditional spread it
 asks for is no clearer than the guarded `push` it replaces and, in
@@ -1639,6 +1641,55 @@ TypeScript 7.0 and 6.0 in a project whose files are roots. A rule that
 reports in the four other libraries until their `build` moves: a
 minor.
 
+10.0.0 (2026-12-04) reads no release: it re-reads every verdict of the
+tables against the criterion, where each reading until then had read a
+release's delta. The 537 entries of the three tables, the 76 rows of
+the ledger and this section, each reason read with its numbers struck
+out. Most stand: the count sits beside a reason that holds without it.
+Five did not.
+`unicorn/no-break-in-nested-loop` had taken `checkContinue` on
+2026-09-22 at zero sites. The option re-arms the contradiction unicorn
+76 added it to end (its issue 3705): `prefer-continue` asks for an
+early guard in a loop and its fixer writes one, the option reports that
+guard in a nested loop, with no fix, and `no-labels` refuses the label
+the rule accepts. An unattended `--fix` produced an error whose one way
+out was extracting the loop (reproduced under the family's own config).
+The rule is back at its default, a nested `break` still reported, and
+the presets suite runs the three rules over the fixer's output.
+`prefer-combined-guards` keeps its two options, on a reason now:
+guards that leave the same way are one guard whatever the shape of
+their conditions, and bodies repeated before the same exit are one
+branch written twice. What the fixer merges lints clean under the
+table, measured the same day, where the nested `continue` did not.
+The four caps gave "measured codebase ceiling" for a reason, which is
+the code shaping the rule. Their values stand on the bounds they
+coincide with: `complexity` 10 is McCabe's and the default of Sonar's
+S1541, `max-depth` 3 the default of S134 (the family's Sonar profile
+activates neither, read through its API, so ESLint is each bound's one
+holder), and `max-nested-callbacks` and `vitest/max-nested-describe`
+hold the same three levels for callbacks and suites.
+`css/selector-complexity` held seven maxima fitted to com.melcloud's
+stylesheet, one of them "a measured absence". It keeps one bound,
+three compounds, which Sass Guidelines' and Primer's stylelint configs
+both publish, and loses the six fitted counts. Their other shared
+bound, no id selector, is NOT taken, reasoned at the rule site, and
+the owner rules: taking it rewrites selectors in three shipped apps.
+And the app preset's `untypedDoubleTestFiles` is gone with the block it
+installed, which turned four `any` rules off in the device and app
+suites "for doubles of untyped SDK surfaces". With the rules back on,
+com.melcloud held 134 reports and com.heatzy 12, none of them such a
+double: five suites typed the device under test `any` to read its
+protected members, and fifteen vitest matchers sat in a property
+position. The two apps typed their suites first, through an exposing
+subclass, the pattern their base-device suites already followed, and
+`as unknown` on a matcher. Typed, the suites showed what the exemption
+had hidden: nineteen optional chains on tables that are total records,
+and four tables whose rows were typed `string`. An exemption states an
+external constraint; this one had come to state a habit.
+One verdict of this section still rests on a count and is the owner's:
+eslint-plugin-promise's `no-multiple-resolved`, below. An option
+removed from a preset: a major.
+
 Maintenance is a gate — an unmaintained plugin is refused regardless of
 coverage — and the claim is scoped to what was measured: the three
 long-standing refusals (n, promise, security) are active under
@@ -1688,9 +1739,12 @@ was reached, so their maintenance was not measured.
   (two findings), so the zero is the corpus, not the harness. What the
   plugin's other unique rules find here is style already owned or
   unwanted: one `no-promise-in-callback` in api-core, two `param-names`
-  in melcloud-api. The REFUSAL therefore stands, now measured against
-  the set that triggered it; re-run this measurement, never the count,
-  if a future executor lands.
+  in melcloud-api. What stands on its reason is the refusal of every
+  rule another one owns. `no-multiple-resolved` is owned by nothing,
+  and the zero it measured is a measure and no verdict (the criterion;
+  noted by the 10.0.0 re-reading): whether a plugin is taken for that
+  one rule, over the executors it would guard, is the owner's to
+  settle.
 - **eslint-plugin-security — REFUSED, owned and noisy.** Taint-style
   analysis is owned by CodeQL and SonarCloud, flow-aware where this
   plugin is syntactic. Sonar and CodeQL default setup run on all eight
@@ -1789,9 +1843,11 @@ was reached, so their maintenance was not measured.
 
 ### Measuring a candidate before adopting it
 
-A count is not a verdict, and a verdict nobody measured is a guess.
-What a new rule COSTS is read off the family corpus first, rule by
-rule, and the reading is the decision — `unicorn/prefer-ternary` was
+A count is not a verdict (the criterion this file opens with), and a
+verdict nobody measured is a guess. What a new rule DOES to the
+family's code is read off the corpus first, finding by finding, and
+the verdict is made on what that reading shows of the practice, never
+on how many findings there are — `unicorn/prefer-ternary` was
 bounded to `only-single-line` because its 54 findings at `always`
 turned out to include guard clauses whose fixer would have flattened
 them, not because 54 is a large number.
@@ -1812,9 +1868,10 @@ node --max-old-space-size=8192 ./node_modules/eslint/bin/eslint.js $(cat /tmp/pr
 It reaches only plugins the config ALREADY loads (measured 2026-09-18:
 an unloaded one dies with "could not find plugin"), so a whole-plugin
 triage needs its own probe config declaring the plugin instead. Run it
-across the eight repos, read every finding of the widest option, then
-narrow the option until what remains is what the family actually wants
-— and record the measurement with its date at the rule site, so the
+across the eight repos and read every finding of the widest option. An
+option is then taken only where it is the practice itself, never
+because it clears the findings of the day — and the measurement is
+recorded with its date at the rule site, beside the reason, so the
 next reader re-runs it rather than trusting the number.
 
 Two more limits, measured 2026-09-22 on the unicorn 76 reading. Give

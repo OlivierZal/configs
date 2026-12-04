@@ -152,7 +152,6 @@ export default config
 | `entryPointFiles`         | no       | The other files that something other than a module of the app loads by its path, such as a setup file the test runner is pointed at (see "What both presets enforce"). |
 | `namespaceImportAllow`    | no       | The modules that may be imported as `import * as X`. Any other value namespace import is an error; `import type * as X` always passes.                                 |
 | `templateExpressionAllow` | no       | The types a template literal may interpolate besides strings, as `{ from, name }` entries such as `{ from: 'lib', name: 'URLSearchParams' }`.                          |
-| `untypedDoubleTestFiles`  | no       | The test files where `any` and unsafe assignments, calls and member accesses are accepted, for doubles of untyped Homey SDK surfaces.                                  |
 | `wireNamingEntries`       | no       | Extra naming entries, for the names a device or an API imposes (next section).                                                                                         |
 | `wireNamingFiles`         | no       | The globs where those entries apply. Left out, they apply to the whole app, root config files apart.                                                                   |
 
