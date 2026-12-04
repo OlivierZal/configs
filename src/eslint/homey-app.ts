@@ -1,6 +1,7 @@
 // The Homey-app family preset: everything the three apps share. Each
 // app's overlay keeps only its documented verdicts (ignores, `'off'`
 // ledgers) and the globs below that genuinely differ per app.
+import type { Linter } from 'eslint'
 import { type Config, defineConfig } from 'eslint/config'
 import { globs as tsGlobs } from 'typescript-eslint'
 import css from '@eslint/css'
@@ -51,6 +52,10 @@ export interface HomeyAppOptions {
   readonly jsdocFiles: readonly string[]
   // Sources that run in the phone webview and carry the es2023 floor.
   readonly webviewFloorFiles: readonly string[]
+  // Files something other than a module of the repository loads by its
+  // path, beyond the family's conventions and the SDK loader's files
+  // above (a setup file the test runner is pointed at).
+  readonly entryPointFiles?: readonly string[]
   // Import sources kept in namespace form, as
   // `import-x/avoid-namespace-import`'s `allowList` takes them: a
   // dependency's documented consumption (the two melcloud-api dialect
@@ -640,12 +645,31 @@ const appNaming = (
   extraEntries: [...wireNamingEntries, ...homeyNamingEntries],
 })
 
+// Under `module: preserve` an extensionless relative import of a `.mts`
+// module is already TS2307, so what `import-x/extensions` covers is the
+// `.ts` test and config files vitest and jiti resolve leniently: the
+// family's explicit-extension convention
+// (`rewriteRelativeImportExtensions`) held everywhere, zero sites
+// (2026-09-27). Since import-x 4.18 an extension ALIAS — `./x.js` for
+// `x.ts`, TypeScript's own ESM spelling — reads as the extension written
+// and passes; the apps write the real one by convention, which no rule
+// held before either (the report 4.17 raised named the resolved `.ts`, a
+// side effect of its resolution read). The library preset omits the
+// rule: TS2835 under `module: nodenext` owns it there.
+const appExtensionsEntry: Linter.RuleEntry = [
+  'error',
+  'always',
+  { checkTypeImports: true, ignorePackages: true },
+]
+
 const appMainBlock = ({
   bundledSourceGlobs,
+  entryPointFiles,
   namespaceImportAllow,
   naming,
   templateExpressionAllow,
 }: Pick<HomeyAppOptions, 'bundledSourceGlobs' | 'namespaceImportAllow'> & {
+  readonly entryPointFiles: readonly string[]
   readonly naming: NamingConventionOptions
   readonly templateExpressionAllow: readonly TemplateExpressionAllowEntry[]
 }): ConfigWithExtends => ({
@@ -655,6 +679,7 @@ const appMainBlock = ({
   plugins: { '@stylistic': stylistic, perfectionist },
   rules: {
     ...sharedMainRules({
+      entryPointFiles,
       extraneous: {
         devDependencies: [
           configFileGlob,
@@ -668,23 +693,7 @@ const appMainBlock = ({
       templateExpressionAllow,
       unassignedImportAllow: ['source-map-support/register.js'],
     }),
-    // Under `module: preserve` an extensionless relative import of a
-    // `.mts` module is already TS2307, so what the rule covers is the
-    // `.ts` test and config files vitest and jiti resolve leniently:
-    // the family's explicit-extension convention
-    // (`rewriteRelativeImportExtensions`) held everywhere, zero sites
-    // (2026-09-27). Since import-x 4.18 an extension ALIAS — `./x.js`
-    // for `x.ts`, TypeScript's own ESM spelling — reads as the
-    // extension written and passes; the apps write the real one by
-    // convention, which no rule held before either (the report 4.17
-    // raised named the resolved `.ts`, a side effect of its resolution
-    // read). The library preset omits the rule: TS2835 under
-    // `module: nodenext` owns it there.
-    'import-x/extensions': [
-      'error',
-      'always',
-      { checkTypeImports: true, ignorePackages: true },
-    ],
+    'import-x/extensions': appExtensionsEntry,
     'perfectionist/sort-classes': ['error', appSortClassesOptions],
   },
   settings: perfectionistSettings,
@@ -767,6 +776,7 @@ export const homeyApp = (options: HomeyAppOptions): Config[] => {
   const {
     bundledSourceGlobs,
     defaultExportFiles,
+    entryPointFiles = [],
     jsdocFiles,
     namespaceImportAllow,
     templateExpressionAllow = [],
@@ -782,6 +792,9 @@ export const homeyApp = (options: HomeyAppOptions): Config[] => {
     linterOptionsBlock,
     appMainBlock({
       bundledSourceGlobs,
+      // What the SDK loader takes by its path is what it reads a default
+      // export from.
+      entryPointFiles: [...defaultExportFiles, ...entryPointFiles],
       ...(namespaceImportAllow !== undefined && { namespaceImportAllow }),
       naming: isScoped ? appNaming([]) : naming,
       templateExpressionAllow,

@@ -62,8 +62,14 @@ updates:
     # goes the day `@typescript/native` is a 7.1 here, which a hand
     # brings: Dependabot proposes no `npm:` alias. The ledger's suite
     # holds the entry and the compiler together, and carries the date
-    # that asks.
+    # that asks. eslint-plugin-jsdoc is held at 65.5.6 by the same hold:
+    # from 65.5.7 it depends on a typescript-eslint the 8.72 does not
+    # satisfy, so npm nests a second one beneath it, and with it the
+    # parser the hold keeps out. The two entries go together.
     ignore:
+      - dependency-name: eslint-plugin-jsdoc
+        versions:
+          - '>=65.5.7'
       - dependency-name: typescript-eslint
         versions:
           - '>=8.73.0'

@@ -886,7 +886,12 @@ export const testNamingRules = (
  * measured difference between the two families or between two
  * repositories.
  */
-export interface SharedMainRulesOptions {
+interface SharedMainRulesOptions {
+  // The files of the repository that something other than one of its
+  // modules loads by its path, beyond the family's conventions
+  // (`loadedByPathGlob`): what a library publishes, what the platform
+  // loads in an app.
+  readonly entryPointFiles: readonly string[]
   readonly extraneous: {
     readonly devDependencies: readonly string[]
     readonly includeTypes?: boolean
@@ -1198,9 +1203,21 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // declares no Node globals, so `module` is an unknown identifier to
   // it. Zero sites (2026-09-27).
   'import-x/no-commonjs': 'error',
+  // 4.19's `includeTypes` stays off: a cycle is an evaluation-order
+  // hazard, a binding read before its module has run, and an erased
+  // import evaluates nothing. Type-only cycles are how two modules
+  // describe each other, 118 of them over four of the seven consumers
+  // (2026-12-04, melcloud-api 84).
   'import-x/no-cycle': 'error',
   'import-x/no-default-export': 'error',
-  'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
+  // `considerReexports` (4.19) holds a barrel to what the rule already
+  // asks of imports: one statement per module, the types apart from the
+  // values as its fixer leaves them. Zero sites over the eight
+  // repositories (2026-12-04).
+  'import-x/no-duplicates': [
+    'error',
+    { considerReexports: true, 'prefer-inline': true },
+  ],
   'import-x/no-dynamic-require': ['error', { esmodule: true }],
   'import-x/no-empty-named-blocks': 'error',
   'import-x/no-import-module-exports': 'error',
@@ -1210,21 +1227,15 @@ const staticMainRules: NonNullable<Config['rules']> = {
   'import-x/no-named-default': 'error',
   'import-x/no-relative-packages': 'error',
   'import-x/no-self-import': 'error',
+  // 4.19: a module that imports its own package by name is served what
+  // the manifest's `exports` map names, the built copy under `dist`: a
+  // second instance of the package beside the source it sits in, and a
+  // stale one until the next build. Inert in an app, which declares no
+  // `exports`. Zero sites over the eight repositories (2026-12-04).
+  'import-x/no-self-package-import': 'error',
+  // 4.19's `includeTypes` stays off: a type-only specifier is the
+  // compiler's to resolve (TS2307), its letter case included.
   'import-x/no-unresolved': ['error', { caseSensitiveStrict: true }],
-  // Inert under ESLint 10, which removed the FileEnumerator API the rule
-  // enumerates `src` with: the plugin returns no visitor and says so
-  // (the suppressed warning is that statement). Kept at `error` so the
-  // verdict re-arms the day import-x ships its replacement, but nothing
-  // in the family may lean on it meanwhile — an unused export is caught
-  // by a test that pins the published surface, never by this rule.
-  'import-x/no-unused-modules': [
-    'error',
-    {
-      missingExports: true,
-      suppressMissingFileEnumeratorAPIWarning: true,
-      unusedExports: true,
-    },
-  ],
   'import-x/no-useless-path-segments': 'error',
   'import-x/no-webpack-loader-syntax': 'error',
   'import-x/unambiguous': 'error',
@@ -1746,10 +1757,51 @@ const templateExpressionOptions = (
   allowRegExp: false,
 })
 
+// A namespace import hides which names a module uses; the family
+// imports by name. 4.18's `import-x/avoid-namespace-import` rather than
+// `no-namespace`, its fixable twin, because this one exempts
+// `import type * as` by construction — the module-type naming a mocked
+// module needs (`mockModule<typeof HomeyLib>`: `consistent-type-imports`
+// refuses a `typeof import()` annotation) and the same-name
+// disambiguation of com.melcloud's `types/classic-capabilities.mts`,
+// twelve sites over the three apps (2026-11-09) that `no-namespace`'s
+// `ignore` globs cannot carve out. The one documented VALUE exception
+// travels in `namespaceImportAllow`: com.melcloud disambiguates
+// melcloud-api's two wire vocabularies with `import * as Classic/Home
+// from '@olivierzal/melcloud-api/{classic,home}'` — 31 sites in 27 files
+// — the consumption the library's `classic.ts` and `home.ts` entries
+// document, and names those two entries in its overlay.
+const namespaceImportEntry = (
+  namespaceImportAllow: readonly string[] | undefined,
+): Linter.RuleEntry =>
+  namespaceImportAllow === undefined
+    ? 'error'
+    : ['error', { allowList: [...namespaceImportAllow] }]
+
+// Both premises of `import-x/no-unused-modules` are about modules: one
+// exists to export, and an export exists for another module of the
+// repository to import. Neither holds for a file something else loads
+// by its path, so those are named and every other file is held to both.
+// The rule lists the repository's files from the node process cwd, the
+// root a lint run starts from, and resolves these patterns against it.
+const unusedModulesEntry = (
+  entryPointFiles: readonly string[],
+): Linter.RuleEntry => [
+  'error',
+  {
+    ignoreExports: [loadedByPathGlob, ...entryPointFiles],
+    missingExports: true,
+    unusedExports: true,
+  },
+]
+
 /**
  * The main rule table of a preset: the static table, merged with the
  * entries that preset's knobs shape.
  * @param options - The preset's knobs.
+ * @param options.entryPointFiles - The files something other than a
+ * module of the repository loads by its path, beyond the family's
+ * conventions.
  * @param options.extraneous - What `import-x/no-extraneous-dependencies`
  * admits: the globs that may import a devDependency, and whether type
  * imports count.
@@ -1764,6 +1816,7 @@ const templateExpressionOptions = (
  * @returns The rule table.
  */
 export const sharedMainRules = ({
+  entryPointFiles,
   extraneous,
   namespaceImportAllow,
   naming,
@@ -1779,24 +1832,7 @@ export const sharedMainRules = ({
     'error',
     templateExpressionOptions(templateExpressionAllow),
   ],
-  // A namespace import hides which names a module uses; the family
-  // imports by name. 4.18's rule rather than `no-namespace`, its
-  // fixable twin, because this one exempts `import type * as` by
-  // construction — the module-type naming a mocked module needs
-  // (`mockModule<typeof HomeyLib>`: `consistent-type-imports` refuses a
-  // `typeof import()` annotation) and the same-name disambiguation of
-  // com.melcloud's `types/classic-capabilities.mts`, twelve sites over
-  // the three apps (2026-11-09) that `no-namespace`'s `ignore` globs
-  // cannot carve out. The one documented VALUE exception travels in
-  // `namespaceImportAllow`: com.melcloud disambiguates melcloud-api's
-  // two wire vocabularies with `import * as Classic/Home from
-  // '@olivierzal/melcloud-api/{classic,home}'` — 31 sites in 27 files
-  // — the consumption the library's `classic.ts` and `home.ts` entries
-  // document, and names those two entries in its overlay.
-  'import-x/avoid-namespace-import':
-    namespaceImportAllow === undefined
-      ? 'error'
-      : ['error', { allowList: [...namespaceImportAllow] }],
+  'import-x/avoid-namespace-import': namespaceImportEntry(namespaceImportAllow),
   'import-x/no-extraneous-dependencies': [
     'error',
     {
@@ -1811,6 +1847,7 @@ export const sharedMainRules = ({
     unassignedImportAllow === undefined
       ? 'error'
       : ['error', { allow: [...unassignedImportAllow] }],
+  'import-x/no-unused-modules': unusedModulesEntry(entryPointFiles),
 })
 
 /**
@@ -1872,6 +1909,24 @@ export const typedocKeyEntry: Readonly<Record<string, unknown>> = {
  * `vitest.config.ts`, `typedoc.config.js`…).
  */
 export const configFileGlob = '*.config.{js,mjs,mts,ts}'
+
+/**
+ * The files something other than a module of the repository loads by
+ * its path, in every repository of the family: a tool its root config,
+ * the test runner a test file, the compiler a compile-time guard
+ * (`tests/types`) or an ambient declaration, node a script. ONE
+ * pattern, alternatives in braces, because
+ * `import-x/no-unused-modules` stops the run on a pattern that matches
+ * no file, and no repository has every kind: a group is found as soon
+ * as one alternative is, and every repository has a root config.
+ */
+const loadedByPathGlob = `{${[
+  configFileGlob,
+  'tests/**/*.test.ts',
+  'tests/types/**/*.ts',
+  '**/*.d.ts',
+  'scripts/**',
+].join(',')}}`
 
 /**
  * The block of the root config files: the main table applies there,
@@ -2354,6 +2409,20 @@ const sharedPackageJsonRules: NonNullable<Config['rules']> = {
   // lints red on this rule until the re-pin — that red is the
   // point.
   'package-json/no-local-dependencies': 'error',
+  // 1.15: a script that does not run the same everywhere it is run.
+  // The family's scripts run in two places, macOS at the desk and
+  // Ubuntu in the workflows, and that is what `platforms` states: the
+  // rule then reports what differs between the two — BSD and GNU
+  // tools (`sed -i`), bash syntax under dash (`[[ … ]]`), a command
+  // only one of them has (`open`) — and leaves `rm -rf` alone, which
+  // its default, Windows included, reports in the five libraries'
+  // `build`. Windows is not a place these repositories are built: their
+  // gates are bash scripts. Zero sites over the eight manifests
+  // (2026-12-04); suggestions only, no fixer.
+  'package-json/no-nonportable-scripts': [
+    'error',
+    { platforms: ['darwin', 'linux'] },
+  ],
   // Field and collection order are the FORMATTER's:
   // `prettier-plugin-packagejson` (the family's prettier preset)
   // and these two rules all wrap `sort-package-json`, whose orders

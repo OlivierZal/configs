@@ -206,7 +206,56 @@
  * malformed attributes is partial: an attribute with no name stopped
  * the run in `no-obsolete-attrs` and now stops it in
  * `no-duplicate-attrs`, so such a page fails the lint either way, with
- * its file and line.
+ * its file and line; 2026-12-04, for 9.2.0 (a pack of the bumped tree
+ * in copies of the seven consumers, each repository's own lint first,
+ * then a probe config extending it for the candidates): import-x 4.19 —
+ * `no-unused-modules` lists the files itself and reports again, on the
+ * ESLint 10 where it had done nothing since that major. At the entry
+ * the table carried, 743 reports over the eight repositories, 720 of
+ * them on a file something other than a module of the repository loads
+ * by its path: 221 test files, 21 root configs, the 440 exports of what
+ * the five libraries publish, what the SDK loader takes in an app. The
+ * presets name those files: the family's conventions in one pattern, a
+ * library's published modules read off its manifest's `exports` map, an
+ * app's `defaultExportFiles`, and the rest through `entryPointFiles` (a
+ * setup file in com.melcloud, two stand-ins here). The 23 left are
+ * exports no module imports, paid by this release and the adoptions:
+ * two here, 21 over melcloud-api and the three apps.
+ * `no-self-package-import` is adopted in the shared table and
+ * `no-duplicates` takes `considerReexports`, zero sites each;
+ * `includeTypes` stays off on `no-cycle` (118 type-only cycles over
+ * four consumers, none an evaluation hazard) and on `no-unresolved`
+ * (TS2307 owns a type-only specifier), both reasoned at the rule site;
+ * `transitiveDependencies` of `no-extraneous-dependencies` is not
+ * taken, a module importing what its own manifest declares; the new
+ * options of `no-relative-parent-imports` and
+ * `consistent-type-specifier-style` sit on rules no table configures,
+ * the `import-x/parsers-next` setting on a parser the presets hand
+ * ESLint themselves, and `no-self-import` joins a `recommended` the
+ * presets do not extend, the table holding it at `error` already; the
+ * fixes to `export`, `namespace`, `default`, `extensions` and
+ * `no-duplicates` report nothing new. package-json 1.15 —
+ * `no-nonportable-scripts`, adopted in the shared table with
+ * `platforms` set to the two places the family's scripts run, macOS and
+ * Linux: zero sites, where the default, Windows included, reports the
+ * `rm -rf` of the five libraries' `build`; 1.14.1 is a speed-up. eslint
+ * 10.16 — suggestions on `eqeqeq`, `no-eq-null` and
+ * `no-new-native-nonconstructor`, and behaviour changes in `no-shadow`,
+ * `no-use-before-define`, `no-invalid-this` and `no-unused-vars`, zero
+ * new sites. yml 3.10.1 fixes a rule the YAML block leaves to Prettier.
+ * jsdoc is read to 65.7 and HELD at 65.5.6, the entry staying at 65.5:
+ * from 65.5.7 the plugin depends on `@typescript-eslint/utils` at
+ * `^8.74.0`, which the 8.72 this package holds does not satisfy, so npm
+ * nests a second typescript-eslint beneath it, the 8.74 whose parser
+ * brings the nightly compiler the first hold keeps out (on the lock npm
+ * 11 writes, npm 10's `npm ci` stops again, `Missing:
+ * @typescript/native@7.1.0-dev.20261202.1 from lock file`). The two
+ * holds lift together; the suite holds this one by the tree, a single
+ * copy of the parser, and `.github/dependabot.yml` ignores the releases
+ * in between. 65.5.1 to 65.5.6 are fixes, zero new sites; what waits
+ * behind the hold is read and not measured: an opt-in `fixExamples` on
+ * a processor the presets do not run (65.6), a `publicOnly` option on
+ * `require-throws` (65.7), and fixes.
  */
 export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@eslint/css': '2.0',
@@ -217,12 +266,12 @@ export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@html-eslint/eslint-plugin': '0.69',
   '@stylistic/eslint-plugin': '6.0',
   '@vitest/eslint-plugin': '1.6',
-  eslint: '10.15',
+  eslint: '10.16',
   'eslint-cssicorn': '0.3',
   'eslint-plugin-es-x': '10.1',
-  'eslint-plugin-import-x': '4.18',
+  'eslint-plugin-import-x': '4.19',
   'eslint-plugin-jsdoc': '65.5',
-  'eslint-plugin-package-json': '1.14',
+  'eslint-plugin-package-json': '1.15',
   'eslint-plugin-perfectionist': '5.14',
   'eslint-plugin-regexp': '3.3',
   'eslint-plugin-unicorn': '80.0',
