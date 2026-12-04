@@ -7,7 +7,9 @@
  * rots in silence, still claiming a verdict. The presets therefore carry
  * only LIVE settings: a rule some preset enables and the family disables
  * stays an `'off'` at its rule site, with its reason, and every refusal
- * of a rule that was never on lands here, where
+ * of a rule that was never on lands here, on the practice it rests on
+ * (a site count is a measure beside a reason, never the reason:
+ * CLAUDE.md opens with the criterion), where
  * `tests/unit/refused-rules.test.ts` proves each entry against the
  * installed plugins — the rule exists and is not deprecated, it is off
  * or absent wherever its plugin is loaded, its owner (when it names one)
@@ -243,6 +245,13 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     rule: 'import-x/avoid-importing-barrel-files',
   },
   {
+    class: 'owned',
+    owner: '@typescript-eslint/no-import-type-side-effects',
+    reason:
+      "The family's import style has two halves, each with its owner: a type beside a value takes an inline `type` specifier (`@typescript-eslint/consistent-type-imports`, `fixStyle: 'inline-type-imports'`), and an import whose every specifier is a type takes the top-level `import type` (the owner). 4.19's `prefer-top-level-if-only-type-imports` reports that second case and nothing else, so on it would report each of the owner's sites a second time, with a second fixer; the two older modes each contradict one half, `prefer-top-level` the inline specifier of a mixed import and `prefer-inline` the top-level `import type` (each mode run beside the owner, 2026-12-04). It reads import declarations only: the same convention on re-exports is not something it could hold.",
+    rule: 'import-x/consistent-type-specifier-style',
+  },
+  {
     class: 'domain',
     reason:
       'Counts how imports are spelled, not what a module depends on: a Set of distinct specifiers, so one barrel weighs 1 however many modules sit behind it while the same names taken from their own modules weigh one each, and `ignoreTypeImports` drops not only `import type` but every `export … from` and dynamic `import()` (4.18.1, read 2026-11-20). A cap would reward routing imports through a barrel, not fewer dependencies, so the number carries no signal worth one.',
@@ -254,6 +263,12 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     reason:
       "The same ban as `import-x/avoid-namespace-import` — a namespace import hides which names a module uses — with a fixer and `ignore` globs, but no exemption for `import type * as`, which the owner has by construction. A type namespace is erased and names what no named import can: the module type a mocked module is typed against (`mockModule<typeof HomeyLib>`, the three apps' `app.test.ts`; `consistent-type-imports` refuses a `typeof import()` annotation) and the same-name types com.melcloud's `types/classic-capabilities.mts` disambiguates across three modules — twelve sites over the three apps (4.18.1, 2026-11-09), none a glob could carve out without also admitting a value import of the same source. Ran at `error` in the library preset until 8.8.0 (zero sites there, of either kind) and in the app preset for 8.7.0 alone, an unadopted release; the owner runs in both since, with the overlay's `namespaceImportAllow` for com.melcloud's two documented dialect namespaces (31 value sites).",
     rule: 'import-x/no-namespace',
+  },
+  {
+    class: 'domain',
+    reason:
+      "Asks for a tree: a module imports from its own directory and below, never from a parent. The family's modules are layers, and a parent import is how a layer reaches the one beside it (`../entities`, `../types`): it says nothing against the code. 4.19's `maxLevels` turns the ban into a depth cap, which measures where a file sits rather than what it depends on, and its `ignorePrivateImports` exempts `#` subpath imports, which no repository of the family declares: relative paths with their extension are the convention, held by TS2835 in the libraries and `import-x/extensions` in the apps.",
+    rule: 'import-x/no-relative-parent-imports',
   },
   {
     class: 'domain',

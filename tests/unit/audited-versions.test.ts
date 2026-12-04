@@ -65,7 +65,9 @@ const lockedVersions = (name: string): string[] =>
 // something stops the bump. This is that something: a plugin whose
 // installed `major.minor` is not the audited one fails here, and the
 // fix is to read the release notes, settle the tables, and move the
-// entry in the same pull request. Patches pass.
+// entry in the same pull request. Patches pass. Each verdict is made on
+// the practice the rule holds, never on a site count, many or none
+// (CLAUDE.md opens with the criterion).
 describe('audited plugin versions', () => {
   // Every plugin the presets load is audited, and nothing else is: the
   // resolver and the prettier bridge carry no rules. The SET is the

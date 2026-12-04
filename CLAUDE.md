@@ -13,6 +13,41 @@ compiled to `dist/`) and reusable GitHub workflows pinned by commit
 SHA, the release tag as the pin's version comment. `vX.Y.Z` tags serve
 both channels — bump once, release once.
 
+## The criterion (read this before any rule decision)
+
+**A rule, or an option of a rule, is adopted or refused on the practice
+it holds, and on nothing else.**
+
+- **A site count decides nothing, in either direction.** "Zero sites"
+  is no reason to adopt: a rule that costs nothing today is still a
+  rule to hold and to explain. "Too many sites" is no reason to refuse,
+  nor to soften: a practice worth holding is paid for in the code, by
+  the adoption that brings it. A count is a MEASURE, written down with
+  its date, beside the reason and never in its place.
+- **What presides is the modern best practice**: what the rule
+  protects, who already owns it (the compiler, the formatter, another
+  rule), what the platform does, what current tools do by default.
+- **Over-engineering is no excuse to dodge one.** The word names a
+  mechanism that buys nothing the practice asks for (a dependency for
+  one line, an abstraction over a difference), never the practice
+  itself.
+- **An option is taken only if it IS the practice.** One that happens
+  to clear the reports of the day is suspect by construction: it has to
+  defend itself the same with no report at all. It may state an
+  external constraint (an identifier a platform imposes), never the
+  absence of a need.
+- **The code adapts to the rule**, in the adoption that brings it. The
+  rule is not shaped to the code.
+
+The test of a verdict: read its reason with the numbers struck out. If
+nothing is left, the count decided, and the verdict is to be made
+again.
+
+Written at the head of this file because the discussion came back at
+every reading (the owner's rule: 2026-09-27, 2026-11-09, 2026-12-04).
+9.2.0 took an option of `package-json/no-nonportable-scripts` where its
+five reports were not, and 9.3.0 undid it the same day (Plugin triage).
+
 ## The boundary (the reason this package exists at all)
 
 - The presets carry FAMILY policy: everything measured identical across
@@ -711,6 +746,10 @@ run that rewrites, or a real one that leaves the block alone) rather
 than by asserting the option value back.
 
 ## Plugin triage — evaluated once, here
+
+Every verdict below answers to the criterion this file opens with: the
+practice a rule holds decides, and a site count, many or none, is a
+measure beside the reason.
 
 Whole-plugin verdicts, held to the same bar as rules: strict adoption
 (everything adopted runs at `error`), refusals recorded with their
@@ -1542,7 +1581,8 @@ exists for, a binding read before its module has run; on
 `no-unresolved`, a type-only specifier being the compiler's to resolve.
 `transitiveDependencies` of `no-extraneous-dependencies` is not taken,
 a module importing what its own manifest declares; the other new
-options sit on rules no table configures.
+options sit on rules no table configures, which is no verdict: 9.3.0
+settles it, below.
 package-json 1.15 brings `no-nonportable-scripts`, adopted in the
 shared table with `platforms` set to the two places the family's
 scripts run, macOS at the desk and Ubuntu in the workflows: zero sites
@@ -1565,6 +1605,39 @@ day the first hold lifts. What waits behind it is read and not
 measured: an opt-in `fixExamples` on a processor the presets do not
 run, a `publicOnly` on `require-throws`, and fixes. An option on both
 presets and two rules that can report: a minor.
+
+9.3.0 (the same day) corrects two verdicts of 9.2.0 against a rule this
+section already states: a site count, many or none, decides no rule.
+`no-nonportable-scripts` had been adopted with `platforms` narrowed to
+macOS and Linux, which is where its five reports were not. The reason
+written beside it, that nobody builds on Windows, is the absence of a
+need and not a practice, and the libraries are published packages whose
+`prepare` runs `build`. The rule now runs at its default, the three
+platforms npm runs a script on, and the `build` of the five libraries
+purges `dist` through Node
+(`node -e "fs.rmSync('dist', { force: true, recursive: true })"`), the
+dependency-free form the rule's own library reads as portable
+everywhere, as it reads every other script of the eight manifests. What
+was NOT run is that script on a Windows machine. An option on that rule
+answers a platform a package does not support (the manifest's `os`
+field says it, and the rule reads it for install scripts), never a
+report.
+The new options of two rules no table runs had been set aside in one
+clause, which judged nothing. Judged on what each rule holds, both
+refusals stand and are ledger rows: `consistent-type-specifier-style`
+is owned, its new mode reporting exactly the sites
+`@typescript-eslint/no-import-type-side-effects` reports (each of its
+three modes run beside the owner) and the rule reading no re-export;
+`no-relative-parent-imports` is out of the family's domain, whose
+modules are layers and not a tree, and no repository declares a `#`
+subpath import. Two rule-site comments now give their reason without
+the count that stood beside it (`no-cycle`'s `includeTypes`: Biome's
+and oxlint's cycle rules leave type-only imports out by default too),
+and `no-unresolved`'s names the error the compiler raises for a
+type-only import in another letter case, TS1149, measured under
+TypeScript 7.0 and 6.0 in a project whose files are roots. A rule that
+reports in the four other libraries until their `build` moves: a
+minor.
 
 Maintenance is a gate — an unmaintained plugin is refused regardless of
 coverage — and the claim is scoped to what was measured: the three
