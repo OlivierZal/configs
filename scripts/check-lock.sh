@@ -36,13 +36,14 @@
 # 11.20.0, each on a fresh resolution of this package's manifest):
 # typescript-eslint 8.73 gives its parser an optional peer on
 # `@typescript/native` at `>=7.1.0-dev.20261009.1`, for the experimental
-# TypeScript 7.1 backend of its project service. The family installs
+# TypeScript 7.1 backend of its project service. The family installed
 # the 7.0 compiler under that very name — the official 6/7 side-by-side
-# layout — so the peer is there and too old, and npm settles it by
+# layout — so the peer was there and too old, and npm settled it by
 # nesting the day's NIGHTLY, `7.1.0-dev.20261121.1`, beneath
-# `@typescript-eslint/utils`. Neither says a word of it afterwards: npm
-# 10's `npm ci` installs the nightly, from either lock; npm 11 writes it
-# `extraneous`, and its `npm ci` leaves it out.
+# `@typescript-eslint/utils`. Neither said a word of it afterwards: npm
+# 10's `npm ci` installed the nightly, from either lock; npm 11 wrote it
+# `extraneous`, and its `npm ci` left it out. TypeScript 7.1, the
+# compiler under that name since 2026-12-20, satisfies the peer.
 #
 # Usage: check-lock.sh [root]
 set -euo pipefail

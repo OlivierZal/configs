@@ -204,8 +204,10 @@ export const webviewFloorBlock = (
 
 // Every rule turned off below is owned by Prettier (formatter formats,
 // linter lints) — the family rule for every other language, reaching
-// HTML by hand because `eslint-config-prettier` disables 358 rules and
-// ZERO `html/` ones. Each off here is LIVE — `html/recommended` turns
+// HTML by hand: `eslint-config-prettier` runs in the two main blocks
+// alone, and the ten `html/` rules it lists since 10.2 leave out
+// `require-closing-tags`, which the ` />` Prettier writes on a void
+// element violates. Each off here is LIVE — `html/recommended` turns
 // the rule on — and names which of two reasons retires it: REDUNDANT,
 // Prettier's output already satisfies it, so keeping it only duplicates
 // the formatter; or CONFLICTING, Prettier's output VIOLATES it,
@@ -233,8 +235,14 @@ const htmlBlock: ConfigWithExtends = {
     // REDUNDANT
     'html/element-newline': 'off',
     // Kept: Prettier never reorders `<head>` children, so no formatter
-    // guarantees this one.
-    'html/head-order': 'error',
+    // guarantees this one. `enforceMetaOrder` (html-eslint 0.70, off by
+    // default) orders the critical `<meta>` tags among themselves too,
+    // where their order is not free: a CSP `<meta>` does not apply to
+    // what precedes it (CSP3), the encoding declaration has to sit
+    // within the first 1024 bytes of the document, and a `<base>` comes
+    // before any element whose attributes take URLs (the HTML Standard,
+    // both).
+    'html/head-order': ['error', { enforceMetaOrder: true }],
     'html/id-naming-convention': 'error',
     // CONFLICTING: Prettier indents HTML by two spaces where the
     // rule expects four, so every nested line fails.
@@ -364,9 +372,17 @@ const htmlBlock: ConfigWithExtends = {
     // a form constraint a CSS query contradicts, a subresource
     // integrity hash of the wrong shape, an `http:` reference, a
     // relative URL spelled two ways, and an `eslint-disable` naming no
-    // rule. `no-missing-local-resource` stays out, in the ledger: the
-    // `index.js` every page references is esbuild's output, built at
-    // install time and absent from the tree.
+    // rule. Unicorn 81 adds `prefer-named-character-references` to that
+    // preset: a numeric character reference names nothing (`&#xA0;`),
+    // the named one says which character it is (`&nbsp;`); fixable.
+    // `no-missing-local-resource` runs with one exemption, an external
+    // constraint: the `index.js` each page loads (`settings/index.js`,
+    // `widgets/<id>/public/index.js`, the two places Homey serves a page
+    // from) is the bundle `scripts/bundle.mts` writes at build time,
+    // absent from the tree a lint reads. Every other local reference of
+    // a page is a committed file the rule checks, its case included,
+    // which the build on a case-insensitive disk never sees (unicorn 81
+    // brought `ignore`).
     'unicorn/consistent-compound-words': 'error',
     'unicorn/expiring-todo-comments': expiringTodoComments,
     'unicorn/no-abusive-eslint-disable': 'error',
@@ -375,7 +391,12 @@ const htmlBlock: ConfigWithExtends = {
     'unicorn/no-ineffective-csp-directives': 'error',
     'unicorn/no-invalid-file-input-accept': 'error',
     'unicorn/no-invalid-integrity': 'error',
+    'unicorn/no-missing-local-resource': [
+      'error',
+      { ignore: ['settings/index.js', 'widgets/*/public/index.js'] },
+    ],
     'unicorn/prefer-https': 'error',
+    'unicorn/prefer-named-character-references': 'error',
     'unicorn/relative-url-style': 'error',
     'unicorn/text-encoding-identifier-case': 'error',
   },
@@ -600,6 +621,15 @@ const cssBlock: ConfigWithExtends = {
     'cssicorn/require-property-descriptors': 'error',
     ...cssicornZeroThree,
     'unicorn/expiring-todo-comments': expiringTodoComments,
+    // CSS has no line comment: a remark over several lines is one
+    // block, the way these stylesheets write theirs, and a stack of
+    // one-line blocks is the line-comment habit carried into a language
+    // that has none. In unicorn 81's `recommended-css`, which this
+    // block does not extend; a live off on TS/JS in the main table, for
+    // a conflict between two fixers that does not exist here (no rule
+    // of the block rewrites a comment). Fixable; a blank line keeps two
+    // remarks apart.
+    'unicorn/no-adjacent-block-comments': 'error',
     'unicorn/no-empty-file': 'error',
     // The CSS twin of core `no-loss-of-precision` (the JSON block
     // carries the JSON one): a numeric literal that does not survive
