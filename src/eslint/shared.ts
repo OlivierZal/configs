@@ -544,6 +544,12 @@ const jsdocRules: NonNullable<Config['rules']> = {
   // cannot be satisfied by one description shared across two.
   'jsdoc/require-template': ['error', { requireSeparateTemplates: true }],
   'jsdoc/require-template-description': 'error',
+  // `publicOnly` (jsdoc 65.7, off by default) would ask for `@throws`
+  // on exports alone. A doc block that is written is held whole
+  // wherever it sits: one that leaves out what its function throws
+  // misinforms a reader of an internal helper as much as one of an
+  // export, and presence (`require-jsdoc`) is the one rule of the table
+  // that reads the publication.
   'jsdoc/require-throws': 'error',
   'jsdoc/require-throws-description': 'error',
   // The truth half of `require-next-description`: a `@next` on a
@@ -620,14 +626,23 @@ const presenceRules = (isPublished: boolean): NonNullable<Config['rules']> => ({
 // carry API documentation, and each preset says whether those files
 // are published (the presence rule above).
 //
-// The settings. `rejects: 'throws'`: TSDoc and typedoc have one tag
-// for an error surfacing from a call, awaited or not. `defaultValue:
-// 'default'`: the one TSDoc synonym the plugin's table lacks, so the
-// standard tag is an unknown name with no correction — the entry makes
-// it a rename to the spelling `no-defaults` reads. `structuredTags`:
-// with `@param` and `@returns` (`no-types`), these are every tag of the
-// family's vocabulary that takes a JSDoc type, and none may:
-// `valid-types` then reports `@throws {TypeError}`, which typedoc
+// The settings. `template: 'template'`: JSDoc's `@template` stays the
+// family's type-parameter tag, though `flat/recommended-tsdoc` prefers
+// TSDoc's `@typeParam` since jsdoc 65.9. It is the one spelling every
+// reader of a block understands: TypeScript's language service shows a
+// `@template` description on the type parameter's hover and ignores a
+// `@typeParam` (measured on 6.0.3, 2026-12-20), typedoc reads both,
+// and the table's rules check only it — `match-description` takes the
+// name off a `@template` before testing its description, and
+// `require-template-description` reads `tag=template` alone. `rejects:
+// 'throws'`: TSDoc and typedoc have one tag for an error surfacing from
+// a call, awaited or not. `defaultValue: 'default'`: `no-defaults`
+// reads `@default` and JSDoc's lowercase `@defaultvalue`, never TSDoc's
+// `@defaultValue`, which the plugin's TypeScript table admits since
+// jsdoc 65.8.6; the entry renames it to a spelling that rule checks.
+// `structuredTags`: with `@param` and `@returns` (`no-types`), these are
+// every tag of the family's vocabulary that takes a JSDoc type, and none
+// may: `valid-types` then reports `@throws {TypeError}`, which typedoc
 // drops from the published text. `ignoreReplacesDocs: false`: at the
 // default one `@ignore` exempts a block from the whole require family,
 // silently, where `@internal` and `@hidden` exempt it from nothing.
@@ -658,7 +673,11 @@ export const jsdocBlock = (
         throws: { type: false },
         yields: { type: false },
       },
-      tagNamePreference: { defaultValue: 'default', rejects: 'throws' },
+      tagNamePreference: {
+        defaultValue: 'default',
+        rejects: 'throws',
+        template: 'template',
+      },
     },
   }),
   files,
@@ -987,6 +1006,15 @@ const staticMainRules: NonNullable<Config['rules']> = {
     'always',
     { block: { balanced: true } },
   ],
+  // `ignoreAccessors` (typescript-eslint 8.74): a getter and its setter
+  // are no overloads, accessors cannot be overloaded. Their adjacency is
+  // `grouped-accessor-pairs`' (below, with `enforceForTSTypes`), which
+  // reports a split pair in a class or an interface once, where this
+  // rule reported it a second time under the overload message.
+  '@typescript-eslint/adjacent-overload-signatures': [
+    'error',
+    { ignoreAccessors: true },
+  ],
   '@typescript-eslint/class-methods-use-this': 'error',
   '@typescript-eslint/consistent-type-assertions': [
     'error',
@@ -1112,6 +1140,10 @@ const staticMainRules: NonNullable<Config['rules']> = {
   '@typescript-eslint/require-array-sort-compare': 'error',
   // Stricter than the strict preset's 'error-handling-correctness-only'.
   '@typescript-eslint/return-await': ['error', 'in-try-catch'],
+  // `allowEnum` (typescript-eslint 8.76) stays at its default, off: an
+  // enum in a condition is true or false by its member's value, the `0`
+  // of a numeric enum's first member and the `''` of a string one
+  // falsy, the implicit conversion the rule exists to refuse.
   '@typescript-eslint/strict-boolean-expressions': [
     'error',
     { allowNullableObject: false, allowNumber: false, allowString: false },
@@ -1570,12 +1602,36 @@ const staticMainRules: NonNullable<Config['rules']> = {
   'unicorn/consistent-class-member-order': 'off',
   'unicorn/consistent-destructuring': 'error',
   'unicorn/consistent-function-style': ['error', { default: 'arrow-function' }],
+  // `checkNamePlacement` (unicorn 81) stays at its default, off: it
+  // moves a custom error's `name` from the class field to a property
+  // descriptor written by hand on the prototype, where the built-in
+  // errors carry theirs. The field is what TypeScript checks (`override
+  // readonly name = '…'` gives the name its literal type, and
+  // `noImplicitOverride` holds the override) and what the language's
+  // own documentation writes (an own `name`, MDN's custom error types);
+  // the descriptor is typed `string`, out of the type system's reach
+  // (the rule still matches its literal to the class name). What the
+  // move changes is enumerability, an own `name` showing in
+  // `Object.keys`, a spread and `JSON.stringify` where an inherited one
+  // does not; the error prints the same either way (stack header,
+  // `String()`, `util.inspect`: measured on Node 22.23, 2026-12-15).
   'unicorn/custom-error-definition': 'error',
   'unicorn/expiring-todo-comments': expiringTodoComments,
   'unicorn/iteration-fallback-style': 'error',
   // Vocabulary opt-out: the abbreviation renames it forces
   // (`args` -> `arguments_`, ...) fight the domain naming.
   'unicorn/name-replacements': 'off',
+  // CONFLICTING: the rule merges adjacent one-line block comments into
+  // one multi-line block, the form `@stylistic/multiline-comment-style`
+  // at `separate-lines` exists to rewrite. Under `--fix` the two chain:
+  // the merged block comes out as a `//` group padded with two empty
+  // comment lines, and no report is left to say so (reproduced
+  // 2026-12-15, unicorn 81.0.2 with @stylistic 6.1.0), the conflict
+  // `single-line-block-comment-style` is off for below. A remark over
+  // several lines is a `//` group here. New in unicorn 81
+  // (`recommended`), so a live off; the app preset's CSS block, where
+  // no line comment exists and no second fixer follows, turns it on.
+  'unicorn/no-adjacent-block-comments': 'off',
   // Owned by `import-x/no-anonymous-default-export`.
   'unicorn/no-anonymous-default-export': 'off',
   'unicorn/no-array-front-mutation': 'error',
@@ -1595,6 +1651,18 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // the loop, `no-labels` refusing the label this rule accepts. The
   // option exists to end that contradiction (unicorn 76).
   'unicorn/no-break-in-nested-loop': 'error',
+  // Unicorn 81's opt-in rule, adopted: an error caught and thrown again
+  // under a new `message` is the same object telling another story. Its
+  // `stack` keeps the first message if anything read it before the
+  // rewrite and takes the second if nothing did (the header is
+  // formatted at the first read: measured on Node 22.23, 2026-12-15),
+  // so what a log shows depends on who looked first. Context is added
+  // by wrapping, the caught error as `cause`, which
+  // `preserve-caught-error` already asks of every error built in a
+  // `catch`; this rule closes the other door. Upstream leaves it off
+  // for code that rewrites to keep the thrown error's class and `code`:
+  // both are still there to read, on the `cause`.
+  'unicorn/no-caught-error-message-rewrite': 'error',
   // `eslint-plugin-unicorn` 76's `checkConditionals` (off by default): a
   // value built by guarded `push` calls right after its initialization
   // is built in its literal instead, conditional spreads included. One
@@ -1619,8 +1687,10 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // Owned by `import-x/no-named-default` (imports; the export form it
   // also covers is unused here).
   'unicorn/no-named-default': 'off',
-  // The Homey SDK and both wire protocols speak `null` — banning null
-  // literals fights the domain.
+  // The Homey SDK and both wire protocols speak `null` (JSON has no
+  // `undefined`): banning it fights the domain at every boundary. Since
+  // unicorn 81 the rule reports the `null` type too, which those wire
+  // types are written with.
   'unicorn/no-null': 'off',
   // Unicorn 78's opt-in rule, adopted: a function whose EVERY caller
   // wraps the result the same way (`new Set(f())`, `Number(f())`) is the
@@ -1647,6 +1717,16 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // preset 2026-09-27.
   'unicorn/no-unsafe-dom-html': 'error',
   'unicorn/no-unused-properties': 'error',
+  // `checkConditionalPushSpreads` (unicorn 81, off by default): a
+  // `push` or an `unshift` whose only argument spreads
+  // `condition ? [...] : []` is a conditional call written as an
+  // expression, one of its branches calling the method with nothing;
+  // the option asks for the `if`. It reads the statement alone. Right
+  // after the initialization of the array, `no-immediate-mutation`
+  // above reports the same statement, and its fix folds the spread into
+  // the literal, where it is legal for both (verified under `--fix`,
+  // 2026-12-15).
+  'unicorn/no-useless-spread': ['error', { checkConditionalPushSpreads: true }],
   // Consecutive guards that leave the same way are one guard: the rule
   // holds it for simple conditions, and the two options, off by
   // default, hold it wherever it is true. `checkCompoundConditions`:
@@ -1675,6 +1755,16 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // Stricter than the v72 default: varying-base member accesses stay
   // reported so the shared shape is factored out (`ternaryShapeOptions`).
   'unicorn/prefer-minimal-ternary': ['error', ternaryShapeOptions],
+  // `checkStrings` (unicorn 81, off by default): a numeric character
+  // reference in a string is markup handed to something that decodes
+  // it, and it names nothing there either (`&#xA0;` against `&nbsp;`).
+  // Suggestions only, no fixer: the author confirms the string is
+  // markup. Without the option the rule reads JSX alone, which the
+  // family does not write.
+  'unicorn/prefer-named-character-references': [
+    'error',
+    { checkStrings: true },
+  ],
   // Stricter than the v72 default (see `prefer-global-number-constants`
   // above).
   'unicorn/prefer-number-properties': ['error', { checkNaN: true }],
@@ -2047,6 +2137,15 @@ export const jsonBlock = (
     // capability; 2026-10-09); the app preset's `app.json` and
     // `locales/*.json` ignores keep the locale strings out.
     'unicorn/prefer-escaped-irregular-whitespace': 'error',
+    // The main table's verdict on the strings, the one node the rule
+    // reads in JSON (under `checkStrings`): a numeric character reference
+    // in a compose or config string names nothing, the named one says
+    // which character it is. In unicorn 81's `recommended-json`, which
+    // this block does not extend; suggestions only.
+    'unicorn/prefer-named-character-references': [
+      'error',
+      { checkStrings: true },
+    ],
   },
 })
 
@@ -2092,6 +2191,11 @@ export const markdownBlock: ConfigWithExtends = {
     // sites (2026-10-09); off in every unicorn 77 preset.
     'unicorn/no-javascript-url': 'error',
     'unicorn/no-missing-local-resource': 'error',
+    // A numeric character reference names nothing (`&#xA0;`), the named
+    // one says which character it is (`&nbsp;`), from the HTML5 table
+    // CommonMark reads. In unicorn 81's `recommended-markdown`, which
+    // this block does not extend; fixable, code spans left alone.
+    'unicorn/prefer-named-character-references': 'error',
   },
 }
 
@@ -2173,7 +2277,10 @@ const sharedTestRules: NonNullable<Config['rules']> = {
     },
   ],
   'vitest/no-test-return-statement': 'error',
-  // Union of the seven per-hook `padding-around-*` rules.
+  // Union of the seven per-hook `padding-around-*` rules. Kept after
+  // eslint-config-prettier 10.2 turned the padding rules off as
+  // formatting-only: Prettier keeps a blank line but never writes one,
+  // so no formatter guarantees the padding this rule asks for.
   'vitest/padding-around-all': 'error',
   'vitest/prefer-called-times': 'error',
   'vitest/prefer-called-with': 'error',
@@ -2269,7 +2376,15 @@ export const testsBlock = (
 // `1E3` → `1e3` are type-safe under YAML 1.2, measured 2026-10-09).
 // Measured over the family's 115 YAML files with unicorn 77
 // (2026-10-09): every preset rule at zero except `filename-case` and
-// `name-replacements`, restated below.
+// `name-replacements`. `filename-case` runs at the preset's bare
+// setting: since unicorn 81 the rule itself exempts
+// `.github/ISSUE_TEMPLATE`, the folder GitHub mandates, and the
+// templates directly inside it, whose names the links to a template
+// carry in their `template` query parameter. The `directoryRoots`
+// option this block carried exempted the folder alone and has nothing
+// left to add: same reports with and without it, for a misnamed file
+// in that folder, beside it and in a sibling folder (measured
+// 2026-12-15).
 const staticYamlRules: NonNullable<Config['rules']> = {
   // REDUNDANT: Prettier prints `{}` and `[]` for an empty flow mapping
   // or sequence and formats every YAML file (`format` runs on them); off
@@ -2279,20 +2394,6 @@ const staticYamlRules: NonNullable<Config['rules']> = {
   // The preset's bare `'error'` falls back to the hollow defaults; the
   // family options are restated wherever the rule runs.
   'unicorn/expiring-todo-comments': expiringTodoComments,
-  // GitHub mandates the `.github/ISSUE_TEMPLATE` folder name (and
-  // `config.yml` inside it) — the platform-imposed shape the naming
-  // doctrine admits — and leaves the form file names free.
-  // `directoryRoots` exempts exactly that segment and still checks the
-  // names below it, where `ignore` would skip the whole file (the rule
-  // returns before any check once a path segment matches). Six findings
-  // at the preset's bare setting, all that directory in heatzy-api and
-  // melcloud-api; four real renames with the option (`bug_report.yml`,
-  // `feature_request.yml`), paid by their adoption pull requests
-  // (2026-10-09).
-  'unicorn/filename-case': [
-    'error',
-    { directoryRoots: ['.github/ISSUE_TEMPLATE'] },
-  ],
   // Vocabulary, the main table's verdict carried over: the only YAML
   // sites are file names — four `docs.yml` workflows and this
   // repository's `reusable-docs.yml`, a reusable the family pins BY PATH,
@@ -2305,6 +2406,14 @@ const staticYamlRules: NonNullable<Config['rules']> = {
   // strict subset (`1.50`, never `1.0`) with byte-identical fixes, so
   // keeping it would double-report (measured 2026-10-09).
   'unicorn/no-zero-fractions': 'off',
+  // The preset's bare `'error'` reads no YAML: there the rule checks
+  // strings only, under `checkStrings`, the main table's verdict. An
+  // issue form's `body` is Markdown GitHub renders, where a numeric
+  // reference names nothing either.
+  'unicorn/prefer-named-character-references': [
+    'error',
+    { checkStrings: true },
+  ],
   'yml/file-extension': ['error', { extension: 'yml' }],
   'yml/key-name-casing': [
     'error',

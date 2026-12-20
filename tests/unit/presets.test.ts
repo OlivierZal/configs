@@ -5,7 +5,7 @@ import path from 'node:path'
 import type { Config } from 'eslint/config'
 import { ESLint } from 'eslint'
 import { format } from 'prettier'
-import { parser } from 'typescript-eslint'
+import { parser, plugin } from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
 import stylistic from '@stylistic/eslint-plugin'
 import unicorn from 'eslint-plugin-unicorn'
@@ -551,6 +551,26 @@ describe('css unknown pseudo-selectors', () => {
 // prose a human wrote after it. Nothing keeps the first without the
 // second, so the fixer is withheld, and only a real `--fix` run can
 // show the three cases stay reports.
+// The jsdoc block over TypeScript, for what only a generic signature
+// shows: the type-parameter tag.
+const lintJsdocTs = async (
+  text: string,
+): Promise<{ output: string | undefined; ruleIds: (string | null)[] }> => {
+  const eslint = new ESLint({
+    fix: true,
+    overrideConfig: [
+      { files: ['lib/*.ts'], languageOptions: { parser } },
+      jsdocBlock(['lib/*.ts'], { isPublished: true }),
+    ],
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(text, { filePath: 'lib/sample.ts' })
+  return {
+    output: result?.output,
+    ruleIds: result?.messages.map(({ ruleId }) => ruleId) ?? [],
+  }
+}
+
 describe('jsdoc param fixers', () => {
   it.each([
     {
@@ -676,6 +696,74 @@ export const label = (name) => {
     expect(ruleIds).toContain('jsdoc/no-restricted-syntax')
   })
 
+  // A written block is held whole wherever it sits: what an internal
+  // helper throws is asked for as on an export (no `publicOnly`).
+  it('should ask an unexported helper for its throws tag', async () => {
+    const { ruleIds } = await lintJsdoc(
+      `/**
+ * Joins a building name to its device count.
+ * @param name - The building's display name.
+ * @returns The joined label.
+ */
+const label = (name) => {
+  if (name === '') {
+    throw new RangeError('empty')
+  }
+  return \`\${name}\`
+}
+`,
+      { isPublished: false },
+    )
+
+    expect(ruleIds).toStrictEqual(['jsdoc/require-throws'])
+  })
+
+  // JSDoc's `@template` stays the type-parameter tag though
+  // `flat/recommended-tsdoc` prefers TSDoc's `@typeParam` since jsdoc
+  // 65.9: TypeScript's hover reads only the first, and so do the rules
+  // that check a description.
+  it('should rename a typeParam tag to template and accept it', async () => {
+    const { output, ruleIds } = await lintJsdocTs(`/**
+ * Wraps a value in a one-element list.
+ * @typeParam T - The type of the value.
+ * @param value - The value to wrap.
+ * @returns The list.
+ */
+export const wrap = <T>(value: T): T[] => [value]
+`)
+
+    expect(ruleIds).toStrictEqual([])
+    expect(output).toContain(' * @template T - The type of the value.')
+  })
+
+  // A lowercase description that ends in a period: what the capital
+  // check alone catches, once the name is off the tag.
+  it('should hold a template description to a sentence', async () => {
+    const { ruleIds } = await lintJsdocTs(`/**
+ * Wraps a value in a one-element list.
+ * @template T - the type of the value.
+ * @param value - The value to wrap.
+ * @returns The list.
+ */
+export const wrap = <T>(value: T): T[] => [value]
+`)
+
+    expect(ruleIds).toStrictEqual(['jsdoc/match-description'])
+  })
+
+  it('should ask a template tag for its description', async () => {
+    const { ruleIds } = await lintJsdocTs(`/**
+ * Wraps a value in a one-element list.
+ * @template T
+ * @param value - The value to wrap.
+ * @returns The list.
+ */
+export const wrap = <T>(value: T): T[] => [value]
+`)
+
+    expect(ruleIds).toContain('jsdoc/require-template-description')
+  })
+
   it('should accept a throws tag that names its error before the link', async () => {
     const { ruleIds } = await lintJsdoc(`/**
  * Joins a building name to its device count.
@@ -717,7 +805,7 @@ export const label = (name) => \`\${name}\`
 
 // The unicorn 77 HTML rules, taken one by one rather than through the
 // preset that would drag two ledger refusals along; the build product the
-// pages reference keeps `no-missing-local-resource` out.
+// pages reference is the one exemption of `no-missing-local-resource`.
 describe('the HTML block and unicorn 77', () => {
   const htmlRules = Object.fromEntries(
     htmlBlocks.flatMap((entry) => Object.entries(entry.rules ?? {})),
@@ -735,8 +823,278 @@ describe('the HTML block and unicorn 77', () => {
     expect(htmlRules[rule]).toBe('error')
   })
 
-  it('should leave the build product reference to the bundler', () => {
-    expect(htmlRules['unicorn/no-missing-local-resource']).toBeUndefined()
+  it('should report a stylesheet the page links and the tree lacks', async () => {
+    await expect(
+      lintHtml(
+        HTML_PAGE.replace(
+          '    <title>t</title>\n',
+          '    <title>t</title>\n    <link href="missing.css" rel="stylesheet" />\n',
+        ),
+      ),
+    ).resolves.toStrictEqual(['unicorn/no-missing-local-resource'])
+  })
+
+  it('should still check an index.js the build does not write', async () => {
+    await expect(
+      lintHtml(
+        HTML_PAGE.replace(
+          '    <title>t</title>\n',
+          '    <title>t</title>\n    <script defer src="vendor/index.js"></script>\n',
+        ),
+      ),
+    ).resolves.toStrictEqual(['unicorn/no-missing-local-resource'])
+  })
+
+  it('should leave the bundle the build writes to the bundler', async () => {
+    await expect(
+      lintHtml(
+        HTML_PAGE.replace(
+          '    <title>t</title>\n',
+          '    <title>t</title>\n    <script defer src="index.js"></script>\n',
+        ),
+      ),
+    ).resolves.toStrictEqual([])
+  })
+})
+
+// `extends` lands as entries whose `files` pair the block's glob with
+// the extended config's own, so the glob is looked for one level down.
+const markdownBlocks = appPreset.filter(
+  (entry) => entry.files?.flat().includes('**/*.md') === true,
+)
+
+const lintMarkdown = async (text: string): Promise<(string | null)[]> => {
+  const eslint = new ESLint({
+    overrideConfig: markdownBlocks,
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(text, { filePath: 'docs/guide.md' })
+  return result?.messages.map(({ ruleId }) => ruleId) ?? []
+}
+
+const jsonBlocks = appPreset.filter(
+  (entry) => entry.files?.flat().includes('**/*.json') === true,
+)
+
+const lintJson = async (text: string): Promise<(string | null)[]> => {
+  const eslint = new ESLint({
+    overrideConfig: jsonBlocks,
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(text, {
+    filePath: 'drivers/probe.json',
+  })
+  return result?.messages.map(({ ruleId }) => ruleId) ?? []
+}
+
+const yamlBlocks = appPreset.filter(
+  (entry) => entry.files?.includes('**/*.{yaml,yml}') === true,
+)
+
+const lintYaml = async (
+  filePath: string,
+  text = 'name: probe\n',
+): Promise<(string | null)[]> => {
+  const eslint = new ESLint({
+    overrideConfig: yamlBlocks,
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(text, { filePath })
+  return result?.messages.map(({ ruleId }) => ruleId) ?? []
+}
+
+// Unicorn 81 and html-eslint 0.70 on the surfaces that are not code: a
+// page orders its critical `<meta>` tags among themselves and names the
+// characters it escapes, Markdown names them too, a stylesheet writes
+// one remark as one block, and a YAML file name is still checked
+// beside the templates GitHub names.
+describe('unicorn 81 and html-eslint 0.70 beyond code', () => {
+  it('should report a viewport declared before the encoding', async () => {
+    await expect(
+      lintHtml(
+        HTML_PAGE.replace(
+          '    <meta charset="utf-8" />\n    <meta content="width=device-width, initial-scale=1" name="viewport" />\n',
+          '    <meta content="width=device-width, initial-scale=1" name="viewport" />\n    <meta charset="utf-8" />\n',
+        ),
+      ),
+    ).resolves.toStrictEqual(['html/head-order'])
+  })
+
+  it('should report a numeric character reference in a page', async () => {
+    await expect(
+      lintHtml(
+        /* eslint-disable-next-line unicorn/prefer-named-character-references
+           -- the numeric reference under test */
+        HTML_PAGE.replace('<p class="a">x</p>', '<p class="a">x&#xA0;y</p>'),
+      ),
+    ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
+  })
+
+  it('should report a numeric character reference in Markdown', async () => {
+    await expect(
+      /* eslint-disable-next-line unicorn/prefer-named-character-references
+         -- the numeric reference under test */
+      lintMarkdown('# Guide\n\nA copyright &#169; sign.\n'),
+    ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
+  })
+
+  it('should report a numeric character reference in a JSON string', async () => {
+    await expect(
+      /* eslint-disable-next-line unicorn/prefer-named-character-references
+         -- the numeric reference under test */
+      lintJson('{ "title": "A&#169;B" }\n'),
+    ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
+  })
+
+  it('should report two one-line comments in a stylesheet', async () => {
+    await expect(
+      lintCss(
+        '/* The first remark. */\n/* The second remark. */\n.a {\n  color: red;\n}\n',
+      ),
+    ).resolves.toStrictEqual(['unicorn/no-adjacent-block-comments'])
+  })
+
+  it.each([
+    { expected: ['unicorn/filename-case'], filePath: '.github/Bad_Name.yml' },
+    { expected: [], filePath: '.github/ISSUE_TEMPLATE/Bug_Report.yml' },
+  ])('should judge the name of $filePath', async ({ expected, filePath }) => {
+    await expect(lintYaml(filePath)).resolves.toStrictEqual(expected)
+  })
+
+  it('should report a numeric character reference in a YAML string', async () => {
+    await expect(
+      lintYaml(
+        '.github/ISSUE_TEMPLATE/bug-report.yml',
+        /* eslint-disable-next-line unicorn/prefer-named-character-references
+           -- the numeric reference under test */
+        "body: 'A&#xA0;B'\nname: probe\n",
+      ),
+    ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
+  })
+})
+
+// The main table's own entries for the named rules, alone, over one
+// TypeScript text, fixers on.
+const lintWithEntries = async (
+  preset: typeof appPreset,
+  ruleIds: readonly string[],
+  text: string,
+): Promise<{ output: string | undefined; ruleIds: (string | null)[] }> => {
+  const rules = mainRulesOf(preset)
+  const eslint = new ESLint({
+    fix: true,
+    overrideConfig: [
+      {
+        files: ['**/*.ts'],
+        languageOptions: { parser },
+        plugins: {
+          '@stylistic': stylistic,
+          '@typescript-eslint': plugin,
+          unicorn,
+        },
+        rules: Object.fromEntries(
+          ruleIds.map((ruleId) => [ruleId, rules[ruleId] ?? 'off']),
+        ),
+      },
+    ],
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(text, { filePath: 'src/sample.ts' })
+  return {
+    output: result?.output,
+    ruleIds: result?.messages.map(({ ruleId }) => ruleId) ?? [],
+  }
+}
+
+describe.each(presets)('unicorn 81 via $presetName', ({ preset }) => {
+  // Merged by `no-adjacent-block-comments`, two one-line blocks would be
+  // rewritten again by `multiline-comment-style` into a `//` group
+  // padded with two empty lines: the first is off for that.
+  it('should leave two one-line block comments as written', async () => {
+    const { output, ruleIds } = await lintWithEntries(
+      preset,
+      [
+        '@stylistic/multiline-comment-style',
+        'unicorn/no-adjacent-block-comments',
+      ],
+      '/* The first remark. */\n/* The second remark. */\nexport const value = 1\n',
+    )
+
+    expect(ruleIds).toStrictEqual([])
+    expect(output).toBeUndefined()
+  })
+
+  it('should report a caught error whose message is rewritten', async () => {
+    const { ruleIds } = await lintWithEntries(
+      preset,
+      ['unicorn/no-caught-error-message-rewrite'],
+      `export const load = (run: () => void): void => {
+  try {
+    run()
+  } catch (error) {
+    if (error instanceof Error) {
+      error.message = \`Could not load: \${error.message}\`
+    }
+    throw error
+  }
+}
+`,
+    )
+
+    expect(ruleIds).toStrictEqual(['unicorn/no-caught-error-message-rewrite'])
+  })
+
+  it('should report a numeric character reference in a string', async () => {
+    const { output, ruleIds } = await lintWithEntries(
+      preset,
+      ['unicorn/prefer-named-character-references'],
+      /* eslint-disable-next-line unicorn/prefer-named-character-references
+         -- the numeric reference under test */
+      "export const label = 'A&#xA0;B'\n",
+    )
+
+    expect(ruleIds).toStrictEqual(['unicorn/prefer-named-character-references'])
+    expect(output).toBeUndefined()
+  })
+
+  // A split accessor pair is reported once, by the rule that owns the
+  // adjacency of a getter and its setter: accessors are no overloads.
+  it('should report a split accessor pair once', async () => {
+    const { ruleIds } = await lintWithEntries(
+      preset,
+      [
+        '@typescript-eslint/adjacent-overload-signatures',
+        'grouped-accessor-pairs',
+      ],
+      `export class Box {
+  public get size(): number {
+    return 1
+  }
+
+  public other(): void {}
+
+  public set size(value: number) {}
+}
+`,
+    )
+
+    expect(ruleIds).toStrictEqual(['grouped-accessor-pairs'])
+  })
+
+  it('should report a push that spreads an empty fallback', async () => {
+    const { ruleIds } = await lintWithEntries(
+      preset,
+      ['unicorn/no-useless-spread'],
+      `export const build = (isEnabled: boolean, first: string): string[] => {
+  const items: string[] = []
+  items.sort()
+  items.push(...(isEnabled ? [first] : []))
+  return items
+}
+`,
+    )
+
+    expect(ruleIds).toStrictEqual(['unicorn/no-useless-spread'])
   })
 })
 

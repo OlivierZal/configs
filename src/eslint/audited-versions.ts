@@ -275,7 +275,37 @@
  * bound two published guides share, three compounds, and loses six
  * maxima fitted to a stylesheet; and the app preset's exemption of
  * the `any` rules in device suites is gone, the suites typed first
- * (CLAUDE.md, the 10.0.0 entry).
+ * (CLAUDE.md, the 10.0.0 entry); 2026-12-20, for 10.1.0: unicorn 81
+ * adds seven rules. `no-magic-escape-sequences`, `prefer-map-get`,
+ * `prefer-named-character-references` and `prefer-string-coercion` run
+ * through `recommended`, the named references on HTML, Markdown and
+ * JSON too and refused on CSS in the ledger; `no-adjacent-block-comments`
+ * is a live `off` on TS/JS, two fixers on one comment, and runs on CSS;
+ * `no-caught-error-message-rewrite` is adopted from opt-in and
+ * `no-two-element-array-literal-loop` refused in the ledger. Of its
+ * options, `checkConditionalPushSpreads` and `checkStrings` are taken,
+ * the strict setting of each, and `checkNamePlacement` is not, reasoned
+ * at its entry; `no-null` now reports the `null` type and stays off;
+ * `filename-case` exempts GitHub's issue templates itself, which
+ * retires the YAML block's `directoryRoots`; and `ignore` on
+ * `no-missing-local-resource` lets the rule run on HTML, the build's
+ * bundle its one exemption, which ends that ledger refusal. html-eslint
+ * 0.70 adds `enforceMetaOrder` on `head-order`, taken. eslint 10.17,
+ * import-x 4.20 (`forceFix` on `order`, which perfectionist owns here)
+ * and `@stylistic` 6.1 change behaviour only. eslint-config-prettier
+ * 10.2, which this package ships on a range, turns off ten html-eslint
+ * rules, the vitest padding rules and `@stylistic/curly-newline`: it runs
+ * in the two main blocks alone, where no html-eslint rule loads, and the
+ * test block restates `vitest/padding-around-all` after it, on a reason.
+ * typescript-eslint 8.76 brings `no-unsafe-class-instance-assignment`
+ * through `strictTypeChecked`, silent here, and `ignoreAccessors`,
+ * taken, `grouped-accessor-pairs` owning a split pair; `allowEnum` stays
+ * off. jsdoc 65.9 makes `flat/recommended-tsdoc` prefer `@typeParam`,
+ * which the settings turn back to `@template`, and `publicOnly` stays
+ * off. Both come with TypeScript 7.1.2, which lifts the hold, on the
+ * owner's word that a release delivering rules skips the seven-day
+ * cooldown; every other version this release moves to is seven days
+ * old at least.
  */
 export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@eslint/css': '2.0',
@@ -283,18 +313,18 @@ export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@eslint/json': '2.1',
   '@eslint/markdown': '9.0',
   '@eslint-community/eslint-plugin-eslint-comments': '4.8',
-  '@html-eslint/eslint-plugin': '0.69',
-  '@stylistic/eslint-plugin': '6.0',
+  '@html-eslint/eslint-plugin': '0.70',
+  '@stylistic/eslint-plugin': '6.1',
   '@vitest/eslint-plugin': '1.6',
-  eslint: '10.16',
+  eslint: '10.17',
   'eslint-cssicorn': '0.3',
   'eslint-plugin-es-x': '10.1',
-  'eslint-plugin-import-x': '4.19',
-  'eslint-plugin-jsdoc': '65.5',
+  'eslint-plugin-import-x': '4.20',
+  'eslint-plugin-jsdoc': '65.9',
   'eslint-plugin-package-json': '1.15',
   'eslint-plugin-perfectionist': '5.14',
   'eslint-plugin-regexp': '3.3',
-  'eslint-plugin-unicorn': '80.0',
+  'eslint-plugin-unicorn': '81.0',
   'eslint-plugin-yml': '3.10',
-  'typescript-eslint': '8.72',
+  'typescript-eslint': '8.76',
 }

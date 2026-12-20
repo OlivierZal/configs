@@ -196,13 +196,6 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     rule: 'html/class-spacing',
   },
   {
-    class: 'domain',
-    files: HTML_FILES,
-    reason:
-      "The one local resource every page references — `<script src=\"index.js\">` — is esbuild's output, written by `scripts/bundle.mts` at build time and absent from the tree, so the rule reports a missing file on each of the family's five live pages (5 sites, 2026-10-12) and would report nothing else: the pages carry no other local reference. A build product is outside what a lint of the source tree can see; the bundler's own failure is the check.",
-    rule: 'unicorn/no-missing-local-resource',
-  },
-  {
     class: 'redundant',
     files: HTML_FILES,
     reason: REDUNDANT_HTML,
@@ -493,7 +486,7 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     class: 'vocabulary',
     files: [...JSON_FILES, '**/*.md'],
     reason:
-      "GitHub's conventional file names — `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `.github/pull_request_template.md` — and Homey's `.homeycompose` flow and capability ids (snake_case by the platform's vocabulary) are not the family's to rename: 62 JSON and 37 Markdown sites over the eight repositories (2026-10-09), every one an external name, the constraint com.melcloud already carries for its TS file names in its own overlay. The rule runs at `error` on TS/JS through `recommended` and on YAML with `directoryRoots`; on these two surfaces the whole corpus is external, so no option fits — never on there: the family's JSON and Markdown blocks extend no unicorn preset.",
+      "The conventional file names of a repository (`README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`) and Homey's `.homeycompose` flow and capability ids (snake_case by the platform's vocabulary) are not the family's to rename: 62 JSON and 37 Markdown sites over the eight repositories (2026-10-09), every one an external name, the constraint com.melcloud already carries for its TS file names in its own overlay. Unicorn 81 admits `CLAUDE.md` and the pull request template itself, which leaves 26 Markdown sites, the four names above (2026-12-15). The rule runs at `error` on TS/JS through `recommended` and on YAML through `recommended-yaml`; on these two surfaces the whole corpus is external, so no option fits, and it is never on there: the family's JSON and Markdown blocks extend no unicorn preset.",
     rule: 'unicorn/filename-case',
   },
   {
@@ -540,15 +533,14 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
   {
     class: 'conflicting',
     reason:
-      'House comments wrap prose at print width; the rule reads those wraps as unfinished sentences and its fixer JOINS the group into one `//` line without reflowing it (verified in the rule source, 2026-09-27) — not noise but the destruction of the convention, on every `--fix` run.',
+      'House comments wrap prose at the print width, where `@stylistic/max-len` holds them (`comments: 80`); the rule reads those wraps as unfinished sentences and JOINS the group into one `//` line without reflowing it, as a fix where it judges the join safe and as a suggestion elsewhere since unicorn 81 (the rule source, 2026-09-27 and 2026-12-15): not noise but the convention undone, by a `--fix` run or one line at a time.',
     rule: 'unicorn/no-manually-wrapped-comments',
   },
   {
     class: 'domain',
-    files: HTML_FILES,
     reason:
-      "The module bundles the pages reference are gitignored build outputs (CI lints without building); their existence is guaranteed harder by the bundling script, which hashes every local reference and throws when one is missing (the guarantee lands through the validate workflow's CLI build). Refused for HTML only — on CSS and Markdown, where every referenced file is committed, the rule runs at `error`.",
-    rule: 'unicorn/no-missing-local-resource',
+      'Reports a `for…of` over a two-element array literal whose body is one statement, and asks for the two statements instead. Its own documentation keeps it opt-in because a two-item loop can be meant, one operation shared by two inputs, a case it cannot tell from the folding it targets; no style guide or tool default holds the unrolled form.',
+    rule: 'unicorn/no-two-element-array-literal-loop',
   },
   {
     class: 'floor',
@@ -569,6 +561,13 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     reason:
       "Neither tsconfig base sets `resolveJsonModule`, and the rewrite from `JSON.parse(readFileSync(…))` to `import … with { type: 'json' }` changes semantics — module-relative resolution instead of cwd-relative, load-once caching, a parse failure at link time instead of at the call — so the author keeps it opt-in (`recommended: false` in unicorn 75 and 76; it never arrived with 75 as CLAUDE.md once recorded).",
     rule: 'unicorn/prefer-json-import',
+  },
+  {
+    class: 'domain',
+    files: CSS_FILES,
+    reason:
+      "In CSS a character reference is no reference: `content: '&copy;'` renders its six characters, and any reference the rule would write renders its own the same way. CSS spells a character by its escape (`\\A9`) or as itself, so the rule's correction is a second wrong form. In unicorn 81's `recommended-css`, which the CSS block does not extend.",
+    rule: 'unicorn/prefer-named-character-references',
   },
   {
     class: 'floor',

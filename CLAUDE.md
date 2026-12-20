@@ -44,7 +44,8 @@ nothing is left, the count decided, and the verdict is to be made
 again.
 
 Written at the head of this file because the discussion came back at
-every reading (the owner's rule: 2026-09-27, 2026-11-09, 2026-12-04).
+every reading (the owner's rule: 2026-09-27, 2026-11-09, 2026-12-04,
+2026-12-20).
 9.2.0 took an option of `package-json/no-nonportable-scripts` where its
 five reports were not, and 9.3.0 undid it the same day; 10.0.0 then
 re-read every earlier verdict against it (Plugin triage).
@@ -415,9 +416,30 @@ catch.
   run of 2026-11-21 here looked at 34 of the 36 dependencies the manifest
   declares, those two left out, and dependabot-core's npm file parser
   drops a requirement that starts with `npm:` (read in its source the
-  same day). Nothing has been missed so far, no release having fallen in
-  either range since the layout (2026-08-11); the next one is TypeScript
-  7.1, which the dated line of the ledger's suite asks about.
+  same day). The first release to fall in either range since the layout
+  (2026-08-11) was TypeScript 7.1.2 (2026-12-17), moved by hand in the
+  eight repositories with 10.1.0 (2026-12-20), the manifests on
+  `npm:typescript@^7.1.2`: the floor the typescript-eslint parser's
+  optional peer asks for, which a 7.0 answers with a second compiler
+  nested beneath it.
+- A hand adoption keeps the cooldown Dependabot keeps
+  (`cooldown: default-days: 7`): a version a reading moves to is seven
+  days old at least, and its lock is written with
+  `npm install --before=<seven days ago>`, which holds the resolution
+  to that date, transitive versions included. Two exceptions, both the
+  owner's. A security fix, as for Dependabot, whose security updates
+  skip the cooldown. And a release that brings rules or options the
+  reading adopts, on his word of 2026-12-20 (upgrade what can be, if it
+  delivers the new rules), with the versions it requires and no other:
+  a young transitive version no range forces goes back to the cutoff,
+  its lock entry removed and resolved again under `--before`, never by
+  an `overrides`. 10.1.0 was the first: TypeScript 7.1.2 (under three
+  days old, no provenance attestation), which the hold waited on,
+  typescript-eslint 8.76.0 (six days) and eslint-plugin-jsdoc 65.9.0
+  (published that morning) for their rules and options, and
+  `@es-joy/jsdoccomment` 1.2.13, which jsdoc asks for (`~1.2.13`);
+  minimatch 11.0.19 and jsdoccomment 1.2.14, forced by no range, stayed
+  at the cutoff.
 - The split is by TIME, not by tool. A pull request answers for the
   dependencies it introduces — `dependency-review.yml`, diff-shaped,
   blocking. Everything already there is Dependabot's, continuously. An
@@ -1450,7 +1472,9 @@ leg of this release's first run). The hold is re-examined the day
 hand brings that day (Dependency doctrine, the aliases): the ledger's
 suite carries a dated line that asks, fails once the compiler has moved
 and fails too if the `ignore` of `.github/dependabot.yml`, which keeps
-the releases in between away, goes first.
+the releases in between away, goes first. Lifted on 2026-12-20 with
+10.1.0 (below): the compiler is a 7.1, and the clauses, the dated line
+and the two `ignore` entries went together.
 The hold has a cost, weighed on 2026-11-23:
 `@typescript-eslint/typescript-estree` 8.72.2 wants `minimatch`
 `^10.2.2`, and every 10.x is under GHSA-g3hv-75wg-m249 (moderate, fixed
@@ -1690,6 +1714,80 @@ One verdict of this section still rests on a count and is the owner's:
 eslint-plugin-promise's `no-multiple-resolved`, below. An option
 removed from a preset: a major.
 
+10.1.0 (2026-12-20) reads the releases since 10.0.0 and lifts the hold.
+TypeScript 7.1.2 (2026-12-17) is the compiler installed as
+`@typescript/native`, the manifests on `^7.1.2`; it typechecks and
+builds the seven consumers as 7.0.2 did, their `.js`, `.mjs` and
+`.d.ts` byte for byte, only the source maps and the apps' `files.d.mts`
+differing (measured 2026-12-20). It ships the programmatic API the 6/7
+layout was waiting for (`typescript/sync`, `/async`), but every
+typescript-eslint 8.76 package still declares `typescript <6.1.0` and
+typedoc 0.28.20 `6.0.x`: the TypeScript 6 alias stays, for them. With a
+7.1 compiler, typescript-eslint 8.76 and jsdoc 65.9 install with one
+parser and one compiler, and the hold goes whole: its three clauses,
+the dated line, the single-parser clause and the two `ignore` entries.
+typescript-eslint 8.73 to 8.76: `no-unsafe-class-instance-assignment`
+arrives through `strictTypeChecked`, the sites 8.12.0 rewrote ahead of
+it keeping it silent; `strict-boolean-expressions`' `allowEnum` stays at
+its default, the strict side; `adjacent-overload-signatures` takes
+`ignoreAccessors`, a getter and its setter being no overloads: a split
+pair stays an error, reported once by `grouped-accessor-pairs`, the rule
+that owns their adjacency, where it was reported twice.
+jsdoc 65.5.7 to 65.9: `require-throws`' `publicOnly` stays off, a
+written block held whole; `@defaultValue`, which the plugin's TypeScript
+table admits since 65.8.6, keeps its rename to `@default`, the spelling
+`no-defaults` reads. `flat/recommended-tsdoc` prefers TSDoc's
+`@typeParam` since 65.9, where it renamed it to `@template` before. The
+family keeps `@template` (`tagNamePreference`), the one spelling every
+reader understands: TypeScript's language service shows a `@template`
+description on the type parameter's hover and ignores a `@typeParam`
+(measured on 6.0.3), `match-description` takes the name off a
+`@template` alone before testing the description, and
+`require-template-description` reads `tag=template` alone.
+unicorn 81 adds seven rules. Four run through `recommended`
+(`no-magic-escape-sequences`, `prefer-map-get`,
+`prefer-named-character-references`, `prefer-string-coercion`), the
+named references on HTML, Markdown and JSON too, refused on CSS in the
+ledger, where a character reference is no reference;
+`no-adjacent-block-comments` is a live `off` on TS/JS, where its merged
+block is rewritten again by `multiline-comment-style` into a padded
+`//` group, and runs on CSS; `no-caught-error-message-rewrite` is
+adopted from opt-in; and `no-two-element-array-literal-loop` is
+refused in the ledger, its own documentation admitting the intended
+two-item loop it cannot tell apart. `no-null` reports the `null` type
+and stays off; `filename-case` exempts GitHub's issue templates itself,
+which retires the YAML block's `directoryRoots`.
+The owner's word of the day (2026-12-20) settles the options: they are
+judged as the rules are, and of two settings that each hold a practice,
+the stricter is taken. Hence `checkConditionalPushSpreads` on
+`no-useless-spread`, `enforceMetaOrder` on `head-order`, `checkStrings`
+on the named references (a numeric reference in a string is markup, on
+TS, YAML and JSON), and `no-missing-local-resource` on HTML now that
+`ignore` exists, exempting `settings/index.js` and
+`widgets/*/public/index.js`, the bundle the build writes, and checking
+every other reference of a page, case included, where the ledger
+refused the rule before. `checkNamePlacement` stays off: its prototype
+`name` drops the literal type TypeScript checks for the form MDN and
+current libraries write. eslint-config-prettier 10.2 turns the vitest
+padding rules off as formatting-only; the test block keeps
+`vitest/padding-around-all` after it, Prettier never writing a blank
+line.
+The independent review before the release (two reviewers, read-only)
+reversed a draft that had taken `@typeParam`, found the JSON and CSS
+verdicts missing and the bundle exemption too wide, and asked for the
+cooldown, which the owner first held for the whole reading, then lifted
+the same day for the releases that deliver rules (Dependency doctrine):
+TypeScript 7.1.2, typescript-eslint 8.76.0 and eslint-plugin-jsdoc
+65.9.0 come with this release, every other version it moves to seven
+days old at least.
+eslint-plugin-package-json 2.0 (2.0.0-beta.4, read the same day) moves
+no verdict: the three rules its presets gain are already at `error`
+here and the two it moves already off, and it lints the eight manifests
+as 1.15 does under this table, `@eslint/json` brought by its own
+presets. It is adopted at 2.0.0, not at a beta; its engines then raise
+this package's Node 26 floor to 26.13.0.
+New rules at `error` and no option removed: a minor.
+
 Maintenance is a gate — an unmaintained plugin is refused regardless of
 coverage — and the claim is scoped to what was measured: the three
 long-standing refusals (n, promise, security) are active under
@@ -1914,10 +2012,14 @@ overengineering; this recipe is what it would have wrapped.
 
 The family rule everywhere else — the formatter formats, the linter
 lints — reaches HTML too, and reaches it BY HAND.
-`eslint-config-prettier` is what normally performs the handover;
-measured against the installed plugin, it disables 358 rules and
-**zero** `html/` ones. So the `html/` split is hand-maintained, entry
-by entry, each naming which of two reasons retires it:
+`eslint-config-prettier` is what normally performs the handover, and
+it runs in the two main blocks alone. Measured when the split was made,
+it disabled 358 rules and **zero** `html/` ones; since 10.2 (2026-12-08)
+it lists ten `html/` rules, each already off here or never on, and
+still not `require-closing-tags`, which the ` />` Prettier writes on a
+void element violates. So the `html/` split stays hand-maintained, held
+to real Prettier output by the presets suite, entry by entry, each
+naming which of two reasons retires it:
 
 - **redundant** — Prettier's output already satisfies the rule
   (`class-spacing`, `element-newline`, `no-extra-spacing-text`,
