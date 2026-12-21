@@ -506,21 +506,30 @@ describe('css baseline floor', () => {
   })
 })
 
-// A selector is held to three compounds, the bound the published
-// selector guides share, and to no other count: an id, a universal
+// A selector is held to the two bounds the published selector guides
+// share, three compounds and no id, and to no other count: a universal
 // reset and a class-heavy compound are not what the rule is asked to
 // report.
-describe('css selector depth', () => {
+describe('css selector bounds', () => {
   it('should report a selector four compounds deep', async () => {
     await expect(
       lintCss('.a .b .c .d {\n  color: red;\n}\n'),
     ).resolves.toStrictEqual(['css/selector-complexity'])
   })
 
-  it('should accept three compounds, an id, a reset and a class-heavy compound', async () => {
+  it.each(['#a', 'p#a', '.a > #b', '.a, #b', '#a[hidden]'])(
+    'should report the id in %s',
+    async (selector) => {
+      await expect(
+        lintCss(`${selector} {\n  color: red;\n}\n`),
+      ).resolves.toStrictEqual(['css/selector-complexity'])
+    },
+  )
+
+  it('should accept three compounds, a reset, a class-heavy compound and an attribute', async () => {
     await expect(
       lintCss(
-        '*,\n*::before {\n  color: red;\n}\n\n.a.b.c.d {\n  color: blue;\n}\n\n#a > .b + .c {\n  color: green;\n}\n',
+        '*,\n*::before {\n  color: red;\n}\n\n.a.b.c.d {\n  color: blue;\n}\n\n.a > .b + .c {\n  color: green;\n}\n\n.a[hidden] {\n  display: none;\n}\n',
       ),
     ).resolves.toStrictEqual([])
   })
@@ -1193,6 +1202,64 @@ describe.each(presets)(
     })
   },
 )
+
+// A promise settles once: a second `resolve` or `reject` does nothing,
+// and what it carried is lost without a word. unicorn's recommended set
+// holds that practice, which is why `eslint-plugin-promise` stays out
+// (CLAUDE.md, Plugin triage). The owner has to run in both presets, and
+// to read the shape that matters: a branch that rejects and forgets to
+// return.
+const SETTLED_TWICE = 'unicorn/no-multiple-promise-resolver-calls'
+
+const lintExecutor = async (
+  afterReject: string,
+): Promise<(string | null)[]> => {
+  const eslint = new ESLint({
+    overrideConfig: [
+      {
+        files: ['**/*.ts'],
+        languageOptions: { parser },
+        plugins: { unicorn },
+        rules: { [SETTLED_TWICE]: 'error' },
+      },
+    ],
+    overrideConfigFile: true,
+  })
+  const [result] = await eslint.lintText(
+    `export const read = (load) =>
+  new Promise((resolve, reject) => {
+    load((error, value) => {
+      if (error) {
+        reject(error)${afterReject}
+      }
+      resolve(value)
+    })
+  })
+`,
+    { filePath: 'src/read.ts' },
+  )
+  return result?.messages.map(({ ruleId }) => ruleId) ?? []
+}
+
+describe('a promise settled twice', () => {
+  it.each(presets)(
+    'should be held at error via $presetName',
+    async ({ files, preset }) => {
+      const [file = ''] = files
+      const rules = await resolveRules(preset, file)
+
+      expect(severityOf(rules[SETTLED_TWICE])).toBe(2)
+    },
+  )
+
+  it('should be reported when a rejecting branch falls through', async () => {
+    await expect(lintExecutor('')).resolves.toStrictEqual([SETTLED_TWICE])
+  })
+
+  it('should not be reported when that branch returns', async () => {
+    await expect(lintExecutor('\n        return')).resolves.toStrictEqual([])
+  })
+})
 
 // `prefer-ternary` turns `if`/`else` statements into ternaries,
 // `prefer-minimal-ternary` moves existing ternaries into their varying

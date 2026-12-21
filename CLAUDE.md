@@ -1693,11 +1693,11 @@ activates neither, read through its API, so ESLint is each bound's one
 holder), and `max-nested-callbacks` and `vitest/max-nested-describe`
 hold the same three levels for callbacks and suites.
 `css/selector-complexity` held seven maxima fitted to com.melcloud's
-stylesheet, one of them "a measured absence". It keeps one bound,
-three compounds, which Sass Guidelines' and Primer's stylelint configs
-both publish, and loses the six fitted counts. Their other shared
-bound, no id selector, is NOT taken, reasoned at the rule site, and
-the owner rules: taking it rewrites selectors in three shipped apps.
+stylesheet, one of them "a measured absence". It keeps one bound, three
+compounds, which Sass Guidelines' and Primer's stylelint configs both
+publish, and loses the six fitted counts. Their other shared bound, no
+id selector, was left to the owner, since taking it rewrites selectors
+in three shipped apps; 10.2.0 takes it, below.
 And the app preset's `untypedDoubleTestFiles` is gone with the block it
 installed, which turned four `any` rules off in the device and app
 suites "for doubles of untyped SDK surfaces". With the rules back on,
@@ -1710,9 +1710,10 @@ subclass, the pattern their base-device suites already followed, and
 had hidden: nineteen optional chains on tables that are total records,
 and four tables whose rows were typed `string`. An exemption states an
 external constraint; this one had come to state a habit.
-One verdict of this section still rests on a count and is the owner's:
-eslint-plugin-promise's `no-multiple-resolved`, below. An option
-removed from a preset: a major.
+One verdict of this section still rested on a count,
+eslint-plugin-promise's `no-multiple-resolved`, and was left to the
+owner too: 10.2.0 settles it, below. An option removed from a preset: a
+major.
 
 10.1.0 (2026-12-20) reads the releases since 10.0.0 and lifts the hold.
 TypeScript 7.1.2 (2026-12-17) is the compiler installed as
@@ -1788,6 +1789,38 @@ presets. It is adopted at 2.0.0, not at a beta; its engines then raise
 this package's Node 26 floor to 26.13.0.
 New rules at `error` and no option removed: a minor.
 
+10.2.0 (2026-12-22) reads no release: the owner settled the two verdicts
+10.0.0 had left to him.
+`css/selector-complexity` takes the second bound the two published
+guides share, no id in a selector (`maxIds: 0`), on his word that of two
+settings that each hold a practice the stricter is taken. An id
+outweighs every class a rule can list, so a rule written on one is
+overridden by another id alone, or by the `!important` that
+`css/no-important` refuses. The class is the stylesheet's hook, and the
+`id` stays in the page for what needs one: the script, a label, a
+fragment. What had kept the bound out, a page being one document its app
+owns, says that the harm is small there and nothing for the id. Nineteen
+selectors move to classes in the adoptions (com.melcloud 15, com.heatzy
+3, com.melcloud.extension 1), and not word for word: Homey injects a
+sheet whose rules weigh (0,1,1), which one class loses to, so each
+selector chains the Homey class its element or its container carries.
+Compared in WebKit, every computed value of the five pages is the same
+before and after, a hostile (0,1,1) rule on every element included; the
+one-class spelling loses 130.
+eslint-plugin-promise stays out, against his first answer, which rested
+on this file's claim that nothing owned `no-multiple-resolved`. The
+claim was wrong the day it was written: unicorn ships
+`no-multiple-promise-resolver-calls` since 72 (2026-07-14), in the
+recommended set both presets extend. Over 37 shapes of executor it
+reports the 19 the plugin's rule reports and two more, a resolver called
+in a loop; both stay silent on the ten correct ones, and both miss the
+same six (an alias, a named executor, `Promise.withResolvers()`,
+`globalThis.Promise`, `.call`, a callback started once the promise is
+settled). A second plugin would report the same line twice. The suite
+pins the owner, its severity and a real run, and the recipe below gains
+the step that was missing.
+A bound that can report: a minor.
+
 Maintenance is a gate — an unmaintained plugin is refused regardless of
 coverage — and the claim is scoped to what was measured: the three
 long-standing refusals (n, promise, security) are active under
@@ -1814,35 +1847,22 @@ was reached, so their maintenance was not measured.
   minor. The second closes as the real-coverage campaign reaches all
   three apps. Re-adopt if the fleet's Node ever drops below the tested
   matrix, or if the coverage bar recedes.
-- **eslint-plugin-promise — REFUSED, owned.** `catch-or-return` /
-  `always-return` by the type-aware `no-floating-promises`,
-  callback-misuse by `no-misused-promises`, `prefer-await-to-then` by
-  `unicorn/prefer-await`. Its one unique rule, `no-multiple-resolved`,
-  polices hand-written executors. The verdict was written (2026-08-10)
-  against two, both in the kit; the set measured 2026-09-06 over shipped
-  non-test source is seven — `api-core/src/resilience/retry-backoff.ts`
-  (two abortable sleeps, resolve in a timer and reject in an abort
-  listener: the very shape the rule polices), the kit's
-  `settings/callback-api.ts`, `webview/boot.ts` and
-  `testing/helpers.ts`, `com.melcloud`'s
-  `widgets/ata-group-setting/public/animation.mts` and `com.heatzy`'s
-  `settings/index.mts`. The "multiply" trigger has therefore fired and
-  the re-evaluation was owed and was RUN on 2026-09-17, against
-  those seven executors — which live in six files — rather than a
-  count: `no-multiple-resolved` (plugin 7.3.0) finds **nothing** in any
-  of them — not in
-  `retry-backoff.ts`'s two abortable sleeps, the shape the verdict
-  named, nor in the kit's three executors, nor in either app's. The
-  rule was proven live in the same run on a synthetic double-resolve
-  (two findings), so the zero is the corpus, not the harness. What the
-  plugin's other unique rules find here is style already owned or
-  unwanted: one `no-promise-in-callback` in api-core, two `param-names`
-  in melcloud-api. What stands on its reason is the refusal of every
-  rule another one owns. `no-multiple-resolved` is owned by nothing,
-  and the zero it measured is a measure and no verdict (the criterion;
-  noted by the 10.0.0 re-reading): whether a plugin is taken for that
-  one rule, over the executors it would guard, is the owner's to
-  settle.
+- **eslint-plugin-promise — REFUSED, owned.** Measured 2026-12-22, one
+  faulty sample per rule linted under the library preset, reading which
+  rules of the family report it. The rules about chains are
+  `unicorn/prefer-await`'s, since the family writes none
+  (`always-return`, `prefer-await-to-then`, `prefer-catch`,
+  `no-nesting`, `no-callback-in-promise`, `no-promise-in-callback`);
+  `catch-or-return` is `@typescript-eslint/no-floating-promises`',
+  `no-return-wrap` `unicorn/no-useless-promise-resolve-reject`'s,
+  `no-return-in-finally` `@typescript-eslint/strict-void-return`'s, and
+  `no-multiple-resolved` `unicorn/no-multiple-promise-resolver-calls`'
+  (the 10.2.0 entry above). The compiler refuses what `no-new-statics`,
+  `spec-only` and `valid-params` report (TS7009, TS2339, TS2554). Four
+  have no owner and hold no practice of the family: `avoid-new` and
+  `no-native` refuse the platform's own constructor, `param-names`
+  spells the resolvers, and `prefer-await-to-callbacks` refuses the
+  callbacks Homey's settings API is made of.
 - **eslint-plugin-security — REFUSED, owned and noisy.** Taint-style
   analysis is owned by CodeQL and SonarCloud, flow-aware where this
   plugin is syntactic. Sonar and CodeQL default setup run on all eight
@@ -1987,6 +2007,14 @@ THAT — a first pass measured seven consumers against the wrong
 unicorn. Prune the nested copy and prove the resolution from the
 preset's directory before trusting a number; a rule's schema accepting
 the new option is the cheapest proof.
+
+An ownership claim is measured as well, in both directions. Write the
+fault the candidate reports, lint it under the family's own config, and
+read which rules already report it: "nothing owns this" is a statement
+about the 1,932 rules the two presets load (2026-12-22), a list nobody
+holds in mind. This file said it of `no-multiple-resolved` from
+2026-08-10 to 2026-12-22, while the recommended set of unicorn ran the
+same check in every consumer, and the owner was asked to rule on it.
 
 Three more, measured 2026-09-27 on the 7.0.0 audit. (a) ESLint accepts
 `'off'` for a rule name that does not exist — `rules: { 'no-such-rule':
