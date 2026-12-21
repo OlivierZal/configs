@@ -2256,7 +2256,10 @@ branch's version before the session, the pull request's own under
 `.claude-pr/` (`restore-config.ts`). Pinned like the triage
 (`tests/unit/claude-review-workflow.test.ts`, the harness the two
 suites share in `tests/agent-workflow.ts`): ten mutants of the review
-and three of the triage, each killed (2026-12-21).
+and three of the triage, each killed (2026-12-21). Its first real run
+was the pull request that brought it (configs#211, the same day): 7
+turns and 38 seconds, one tool call refused where there had been 12,
+and the comment on the pull request.
 
 This split is the DEFAULT for agent workflows here. `claude.yml`
 (interactive) is the one that posts through the action's own channel,
