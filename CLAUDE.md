@@ -2221,9 +2221,50 @@ behaviorally (`tests/unit/claude-triage-workflow.test.ts`): the
 allowlist admits only read tools, and the posting script runs for real
 against a gh shim, both directions mutation-checked.
 
-This split is the DEFAULT for future agent workflows here. claude.yml
-(interactive) and claude-code-review post through the action's own
-comment channel, not agent-side `gh` writes. The dependabot-fix
+The review (`claude-code-review.yml`) follows the same split since
+10.1.1, and is the case that shows what the split is for. It had run
+since 2026-08-06 on a prompt naming the code-review plugin's command,
+its report meant to reach the pull request through
+`use_sticky_comment`. Read on 2026-12-21, it had never left a comment
+on a pull request: every comment of the Claude app on configs,
+melcloud-api, com.melcloud and api-core comes from `claude.yml`, and
+every run of the review was green. Three facts, each read at its
+source. A `prompt` on a `pull_request` event runs the action in its
+agent mode, which creates no tracking comment, so `use_sticky_comment`,
+read by the other mode alone, did nothing (`src/modes/agent/index.ts`
+at 1.0.298: `claudeCommentId: undefined`). The plugin's command posts
+nothing unless it is given `--comment` (its step 7, since 2026-02).
+And under `--permission-mode default` with no allowlist the session's
+tool calls were refused, 12 of them in the 11 turns and 73 seconds of
+melcloud-mcp#9: the review itself did not happen. The agent now holds
+five read tools (`Read`, `Glob`, `Grep`, `gh pr view`, `gh pr diff`)
+under a prompt of the family's own, and ends on a comment between
+`REVIEW COMMENT START`/`END` lines; the next step posts it as ONE
+comment per pull request, rewritten at each push so that the pull
+request shows the review of its head, and FAILS the run when there is
+no verdict. That comment is `github-actions[bot]`'s and opens on a
+marker, and the step finds it again by both: the marker quoted by a
+person and another workflow's comment under the same account are
+nobody's to rewrite. Gone with the old shape: the plugin and its
+marketplace, a prompt fetched from a `main` at every run, and two
+grants (`id-token: write`, `issues: write`), the job now passing the
+workflow's own token, so a caller's stub asks for `contents: read` and
+`pull-requests: write`. One fact of the action is written into the
+prompt because a reviewer trips on it otherwise: on a pull request the
+action puts `CLAUDE.md`, `.claude` and `.mcp.json` back to the base
+branch's version before the session, the pull request's own under
+`.claude-pr/` (`restore-config.ts`). Pinned like the triage
+(`tests/unit/claude-review-workflow.test.ts`, the harness the two
+suites share in `tests/agent-workflow.ts`): ten mutants of the review
+and three of the triage, each killed (2026-12-21). Its first real run
+was the pull request that brought it (configs#211, the same day): 7
+turns and 38 seconds, one tool call refused where there had been 12,
+and the comment on the pull request.
+
+This split is the DEFAULT for agent workflows here. `claude.yml`
+(interactive) is the one that posts through the action's own channel,
+the tracking comment its tag mode creates and updates, never through
+an agent-side `gh` write. The dependabot-fix
 workflow (a `workflow_run` reusable plus a stub in every repo, 403
 lines, and the `dangerous-triggers` zizmor ignore that existed only for
 it, in eight `.github/zizmor.yml`) was RETIRED in 6.0.0, on two

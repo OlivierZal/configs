@@ -1,34 +1,15 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-
 import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
 
-import { asArray, asRecord, asString, repoRoot, runScript } from '../helpers.ts'
+import {
+  type PostOutcome,
+  allowedToolsOf,
+  executionFixture,
+  runOf,
+  runPostStep,
+  stepFinder,
+} from '../agent-workflow.ts'
 
-const workflow: unknown = parse(
-  readFileSync(
-    path.join(repoRoot, '.github/workflows/claude-issue-triage.yml'),
-    'utf8',
-  ),
-)
-
-const stepList = (): Record<string, unknown>[] => {
-  const { jobs } = asRecord(workflow, 'workflow')
-  const { triage } = asRecord(jobs, 'jobs')
-  return asArray(asRecord(triage, 'triage').steps, 'triage steps').map((step) =>
-    asRecord(step, 'triage step'),
-  )
-}
-
-const stepBy = (key: string, value: string): Record<string, unknown> => {
-  const found = stepList().find((step) => step[key] === value)
-  if (found === undefined) {
-    throw new TypeError(`no step with ${key} = ${value}`)
-  }
-  return found
-}
+const stepBy = stepFinder('claude-issue-triage.yml', 'triage')
 
 // A gh shim that serves `label list` and records every write, so the
 // posting script runs for real without a network or a repository.
@@ -65,46 +46,14 @@ const VERDICT_RESULT = [
   'TRIAGE COMMENT END',
 ].join('\n')
 
-const executionFixture = (result: string | null): string => {
-  const workDir = mkdtempSync(path.join(tmpdir(), 'triage-exec-'))
-  const file = path.join(workDir, 'execution.json')
-  const messages: unknown[] = [
-    { type: 'system' },
-    ...(result === null ? [] : [{ result, type: 'result' }]),
-  ]
-  writeFileSync(file, JSON.stringify(messages))
-  return file
-}
-
-const runPostStep = (
-  executionFile: string,
-): { calls: string; status: number } => {
-  const workDir = mkdtempSync(path.join(tmpdir(), 'triage-'))
-  const ghCalls = path.join(workDir, 'gh-calls.log')
-  writeFileSync(ghCalls, '')
-  writeFileSync(path.join(workDir, 'gh'), GH_SHIM, { mode: 0o755 })
-  const scriptPath = path.join(workDir, 'post.sh')
-  writeFileSync(
-    scriptPath,
-    asString(stepBy('name', 'Post the verdict').run, 'post step run'),
-  )
-  const environment = {
-    EXECUTION_FILE: executionFile,
-    GH_CALLS: ghCalls,
-    GH_REPO: 'owner/repo',
-    GH_TOKEN: 'test-token',
-    ISSUE_NUMBER: '42',
-    PATH: `${workDir}:${process.env.PATH ?? ''}`,
-    RUNNER_TEMP: workDir,
-  }
-  // The outcome is the gh-calls log rather than the script's output:
-  // the shim records every write the posting script attempted.
-  const { status } = runScript('bash', {
-    args: ['-e', scriptPath],
-    env: environment,
+const postVerdict = (result: string | null): PostOutcome =>
+  runPostStep(stepBy('name', 'Post the verdict'), {
+    environment: {
+      EXECUTION_FILE: executionFixture(result),
+      ISSUE_NUMBER: '42',
+    },
+    shim: GH_SHIM,
   })
-  return { calls: readFileSync(ghCalls, 'utf8'), status }
-}
 
 describe('claude issue triage workflow', () => {
   // The boundary this workflow exists to hold: the agent that reads
@@ -112,21 +61,7 @@ describe('claude issue triage workflow', () => {
   // (two green runs, zero comment, zero label) came from trusting an
   // agent-side write to a permission layer that silently denied it.
   it('should give the agent exactly the read-only allowlist', () => {
-    const claudeArgs = asString(
-      asRecord(stepBy('id', 'analyze').with, 'analyze inputs').claude_args,
-      'claude_args',
-    )
-    // One variadic flag, its quoted groups split so no line of the
-    // folded scalar exceeds the print width (`yml/max-len`).
-    const [, groups = ''] = /--allowedTools(?<groups>(?: "[^"]+")+)/v.exec(
-      claudeArgs,
-    ) ?? ['', '']
-    const allowed = groups
-      .matchAll(/"(?<tools>[^"]+)"/gv)
-      .flatMap(({ groups: { tools = '' } = {} }) => tools.split(','))
-      .toArray()
-
-    expect(allowed).toStrictEqual([
+    expect(allowedToolsOf(stepBy('id', 'analyze'))).toStrictEqual([
       'Read',
       'Glob',
       'Grep',
@@ -138,13 +73,11 @@ describe('claude issue triage workflow', () => {
   })
 
   it('should keep the posting script free of template injection', () => {
-    expect(
-      asString(stepBy('name', 'Post the verdict').run, 'post step run'),
-    ).not.toContain('${{')
+    expect(runOf(stepBy('name', 'Post the verdict'))).not.toContain('${{')
   })
 
   it('should post the comment and only the labels the repo carries', () => {
-    const { calls, status } = runPostStep(executionFixture(VERDICT_RESULT))
+    const { calls, status } = postVerdict(VERDICT_RESULT)
 
     expect(status).toBe(0)
     expect(calls).toContain('issue edit 42 --add-label bug')
@@ -159,15 +92,13 @@ describe('claude issue triage workflow', () => {
   })
 
   it('should post a comment when the agent picked no label', () => {
-    const { calls, status } = runPostStep(
-      executionFixture(
-        [
-          'TRIAGE LABELS: none',
-          'TRIAGE COMMENT START',
-          'Nothing matched.',
-          'TRIAGE COMMENT END',
-        ].join('\n'),
-      ),
+    const { calls, status } = postVerdict(
+      [
+        'TRIAGE LABELS: none',
+        'TRIAGE COMMENT START',
+        'Nothing matched.',
+        'TRIAGE COMMENT END',
+      ].join('\n'),
     )
 
     expect(status).toBe(0)
@@ -176,8 +107,8 @@ describe('claude issue triage workflow', () => {
   })
 
   it('should fail loudly when the agent produced no verdict', () => {
-    const { calls, status } = runPostStep(
-      executionFixture('I analyzed the issue but forgot the sentinels.'),
+    const { calls, status } = postVerdict(
+      'I analyzed the issue but forgot the sentinels.',
     )
 
     expect(status).not.toBe(0)
@@ -185,7 +116,7 @@ describe('claude issue triage workflow', () => {
   })
 
   it('should fail loudly when the agent produced no result at all', () => {
-    const { calls, status } = runPostStep(executionFixture(null))
+    const { calls, status } = postVerdict(null)
 
     expect(status).not.toBe(0)
     expect(calls).toBe('')
