@@ -305,7 +305,11 @@
  * off. Both come with TypeScript 7.1.2, which lifts the hold, on the
  * owner's word that a release delivering rules skips the seven-day
  * cooldown; every other version this release moves to is seven days
- * old at least.
+ * old at least; 2026-12-22, for 10.2.0: no release read. The two
+ * verdicts 10.0.0 had left to the owner are settled:
+ * `css/selector-complexity` takes the second bound the two guides
+ * share, no id, and eslint-plugin-promise stays out, the one rule it
+ * was thought alone to bring held by unicorn since its 72.
  */
 export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@eslint/css': '2.0',

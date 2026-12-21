@@ -502,18 +502,18 @@ const cssBlock: ConfigWithExtends = {
     'css/prefer-logical-properties': 'error',
     // A font size in a relative unit follows the size the reader set.
     'css/relative-font-units': 'error',
-    // A selector runs three compounds at most: a longer chain ties a
-    // rule to the shape of the page around the element it styles. Three
-    // is the bound Sass Guidelines' and Primer's stylelint configs both
-    // publish (`selector-max-compound-selectors`). Their other shared
-    // bound, no id selector, is not taken: it answers specificity
-    // nobody can override in a stylesheet many hands share, and a
-    // settings page or a widget is one document its app owns, where an
-    // id names the one element it styles. No other count is bounded:
-    // the rule's maxima default to none, and what a heavy selector
-    // costs, a later rule losing to it, is held by
-    // `cssicorn/no-descending-specificity` and `css/no-important`.
-    'css/selector-complexity': ['error', { maxCompounds: 3 }],
+    // A selector runs three compounds at most and names no id: the two
+    // bounds Sass Guidelines' and Primer's stylelint configs both
+    // publish (`selector-max-compound-selectors`, `selector-max-id`). A
+    // longer chain ties a rule to the shape of the page around the
+    // element it styles. An id outweighs every class a rule can list,
+    // so only another id, or the `!important` that `css/no-important`
+    // refuses, overrides it: the stylesheet hooks on a class, and the
+    // `id` stays in the page for the script, a label or a fragment. No
+    // other count is bounded: the rule's maxima default to none, and
+    // what a heavy selector costs, a later rule losing to it, is held
+    // by `cssicorn/no-descending-specificity`.
+    'css/selector-complexity': ['error', { maxCompounds: 3, maxIds: 0 }],
     // Bound to the engine `webviewFloorBlock` derives from — the iOS
     // 16.4 WebKit, never a Chromium — through the one knob the rule
     // has, a Baseline year: a feature passes once every core browser
