@@ -2284,8 +2284,13 @@ shared module left out of them would be rewritten for Node and break in
 the page. Each app holds its end of that since 2026-12-23: its floor
 suite names the library modules its page bundles emit (esbuild's
 metafile), so one that joins a page fails there and is read against its
-library's list. A module taken OUT of a library's list while a page
-holds it is seen by no suite.
+library's list. Each library holds the other end since the same day:
+its own suite keeps that list to the entries it publishes and to every
+module they reach by a value, on what the lint itself says it floors.
+That reading rests on this block being the one place a preset runs
+`es-x`: a second use turns those suites red on adoption, and the
+question is answered there. What no suite sees is an entry a library
+takes off its floor on purpose while a page still bundles it.
 
 ## Agent workflows — reads in the agent, writes in deterministic steps
 
