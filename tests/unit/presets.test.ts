@@ -912,6 +912,13 @@ const lintYaml = async (
   return result?.messages.map(({ ruleId }) => ruleId) ?? []
 }
 
+// The numeric character references the probes below hand to the rule
+// that refuses them. That rule lints this file too, so the two
+// spellings stand once, here, and each probe names the one it takes.
+/* eslint-disable-next-line unicorn/prefer-named-character-references --
+   the numeric references under test, decimal and hexadecimal */
+const NUMERIC_REFERENCES = { decimal: '&#169;', hex: '&#xA0;' } as const
+
 // Unicorn 81 and html-eslint 0.70 on the surfaces that are not code: a
 // page orders its critical `<meta>` tags among themselves and names the
 // characters it escapes, Markdown names them too, a stylesheet writes
@@ -932,26 +939,25 @@ describe('unicorn 81 and html-eslint 0.70 beyond code', () => {
   it('should report a numeric character reference in a page', async () => {
     await expect(
       lintHtml(
-        /* eslint-disable-next-line unicorn/prefer-named-character-references
-           -- the numeric reference under test */
-        HTML_PAGE.replace('<p class="a">x</p>', '<p class="a">x&#xA0;y</p>'),
+        HTML_PAGE.replace(
+          '<p class="a">x</p>',
+          () => `<p class="a">x${NUMERIC_REFERENCES.hex}y</p>`,
+        ),
       ),
     ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
   })
 
   it('should report a numeric character reference in Markdown', async () => {
     await expect(
-      /* eslint-disable-next-line unicorn/prefer-named-character-references
-         -- the numeric reference under test */
-      lintMarkdown('# Guide\n\nA copyright &#169; sign.\n'),
+      lintMarkdown(
+        `# Guide\n\nA copyright ${NUMERIC_REFERENCES.decimal} sign.\n`,
+      ),
     ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
   })
 
   it('should report a numeric character reference in a JSON string', async () => {
     await expect(
-      /* eslint-disable-next-line unicorn/prefer-named-character-references
-         -- the numeric reference under test */
-      lintJson('{ "title": "A&#169;B" }\n'),
+      lintJson(`{ "title": "A${NUMERIC_REFERENCES.decimal}B" }\n`),
     ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
   })
 
@@ -974,9 +980,7 @@ describe('unicorn 81 and html-eslint 0.70 beyond code', () => {
     await expect(
       lintYaml(
         '.github/ISSUE_TEMPLATE/bug-report.yml',
-        /* eslint-disable-next-line unicorn/prefer-named-character-references
-           -- the numeric reference under test */
-        "body: 'A&#xA0;B'\nname: probe\n",
+        `body: 'A${NUMERIC_REFERENCES.hex}B'\nname: probe\n`,
       ),
     ).resolves.toStrictEqual(['unicorn/prefer-named-character-references'])
   })
@@ -1057,9 +1061,7 @@ describe.each(presets)('unicorn 81 via $presetName', ({ preset }) => {
     const { output, ruleIds } = await lintWithEntries(
       preset,
       ['unicorn/prefer-named-character-references'],
-      /* eslint-disable-next-line unicorn/prefer-named-character-references
-         -- the numeric reference under test */
-      "export const label = 'A&#xA0;B'\n",
+      `export const label = 'A${NUMERIC_REFERENCES.hex}B'\n`,
     )
 
     expect(ruleIds).toStrictEqual(['unicorn/prefer-named-character-references'])
