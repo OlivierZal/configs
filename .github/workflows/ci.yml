@@ -13,6 +13,13 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     uses: $/.github/workflows/reusable-ci.yml
     with:
+      # Nothing of this package reaches a Homey: its floor is the
+      # toolchain's (`engines`, derived from the dependency tree), so its
+      # coverage leg names the lowest line that range admits, where the
+      # default names the device floor.
+      node-versions: >-
+        [{"node-version": "22", "coverage": true},
+        {"node-version": "latest"}, {"node-version": "lts/*"}]
       run-lint-package: true
 name: CI
 on:

@@ -2,6 +2,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { DEVICE_NODE_FLOOR } from '../../src/eslint/refused-rules.ts'
 import {
   type RunResult,
   asArray,
@@ -146,6 +147,18 @@ describe('the reusable CI workflow', () => {
       asArray(JSON.parse(nodeVersionsDefault), 'node-versions').map(
         (entry) => asRecord(entry, 'leg')['node-version'],
       ),
-    ).toStrictEqual(['22', 'latest', 'lts/*'])
+    ).toStrictEqual(['26', 'latest', 'lts/*'])
+  })
+
+  // What refuses a static check of Node APIs (eslint-plugin-n) is this
+  // leg: the 100 % coverage bar runs every shipped line on the device's
+  // Node class. The default names that class, so the two move together.
+  it('runs its default coverage on the device floor', () => {
+    expect(
+      asArray(JSON.parse(nodeVersionsDefault), 'node-versions')
+        .map((entry) => asRecord(entry, 'leg'))
+        .filter((entry) => entry.coverage === true)
+        .map((entry) => entry['node-version']),
+    ).toStrictEqual([String(DEVICE_NODE_FLOOR)])
   })
 })

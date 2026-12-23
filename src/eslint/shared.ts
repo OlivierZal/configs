@@ -1746,12 +1746,28 @@ const staticMainRules: NonNullable<Config['rules']> = {
     { checkCompoundConditions: true, checkMultiStatementBodies: true },
   ],
   'unicorn/prefer-dispose': 'error',
+  // The first of five rules that each write an API Node 24 or 26
+  // ships, on since the device floor reached Node 26
+  // (`DEVICE_NODE_FLOOR`, whose suite ties the reusable CI's coverage
+  // leg to it): this one, `prefer-iterator-concat`,
+  // `prefer-regexp-escape` and the two `prefer-uint8array-*` below.
+  // The webview floor has none of the five APIs, so
+  // `webviewFloorBlock` turns the five off, where es-x refuses what
+  // they would write. `Error.isError()` (Node 24) reads the brand an
+  // error carries, where `instanceof` asks which realm's `Error` built
+  // it and says no to an error from another one, a `vm` context or a
+  // test environment's.
+  'unicorn/prefer-error-is-error': 'error',
   // Mutually exclusive twin of `prefer-number-properties`' `checkNaN`:
   // the family picks `Number.NaN` (SonarCloud S7773 counts against the
   // house bar's zero issues, and it pairs with the mandated
   // `Number.isNaN`).
   'unicorn/prefer-global-number-constants': 'off',
   'unicorn/prefer-import-meta-properties': 'error',
+  // Floor-bound (see `prefer-error-is-error` above). `Iterator.concat()`
+  // (Node 26) walks its sources in turn, where spreading them into an
+  // array literal builds a temporary array only to iterate it.
+  'unicorn/prefer-iterator-concat': 'error',
   // Stricter than the v72 default: varying-base member accesses stay
   // reported so the shared shape is factored out (`ternaryShapeOptions`).
   'unicorn/prefer-minimal-ternary': ['error', ternaryShapeOptions],
@@ -1782,6 +1798,11 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // rejects. `checkWithoutOptionsObject` only adds reports to this check,
   // so it cannot be taken alone.
   'unicorn/prefer-options-parameter': 'off',
+  // Floor-bound (see `prefer-error-is-error` above). `RegExp.escape()`
+  // (Node 24) is the platform's own escaping of a string meant as a
+  // literal pattern, where a hand-written character class is a list
+  // somebody has to keep complete.
+  'unicorn/prefer-regexp-escape': 'error',
   // Owned by `@typescript-eslint/prefer-regexp-exec` (through
   // `stylisticTypeChecked`): one owner for exec over match, as for
   // `regexp/prefer-regexp-exec` (refused 7.0.0). Both report the common
@@ -1807,6 +1828,14 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // `no-nested-ternary`, the other three bury a ternary inside one
   // branch of the new one (2026-11-16).
   'unicorn/prefer-ternary': ['error', 'always', ternaryShapeOptions],
+  // Floor-bound, both (see `prefer-error-is-error` above).
+  // `Uint8Array#toBase64()`, `Uint8Array.fromBase64()` and their hex
+  // twins (Node 26) are the standard's codecs: no `Buffer`, which only
+  // Node has, and no `btoa`/`atob` round trip through a binary string.
+  // `checkBufferDecoding` stays at its default, the strict side: a
+  // `Buffer.from(text, 'base64')` is reported too.
+  'unicorn/prefer-uint8array-base64': 'error',
+  'unicorn/prefer-uint8array-hex': 'error',
   // Same move as `no-unsafe-dom-html`. Caveat recorded: the rule flags
   // ANY one-argument `.postMessage(x)` regardless of receiver, so a
   // future `MessagePort`, `BroadcastChannel` or `worker_threads` post in

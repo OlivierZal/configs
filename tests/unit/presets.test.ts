@@ -1570,6 +1570,11 @@ describe('webview floor', () => {
       ruleId: 'require-unicode-regexp',
       shape: 'the `v` regex flag, once',
     },
+    {
+      file: 'is-error.mts',
+      ruleId: 'es-x/no-error-iserror',
+      shape: '`Error.isError()`, which a device-floor rule would write',
+    },
   ])('should report $shape', { timeout: 60_000 }, async ({ file, ruleId }) => {
     await expect(
       lintFixture(appPreset, 'floor', `settings/${file}`),
@@ -1582,11 +1587,63 @@ describe('webview floor', () => {
       file: 'well-formed.mts',
       shape: '`String#isWellFormed`, which the iOS 16.4 WebKit ships',
     },
+    {
+      file: 'instanceof-error.mts',
+      shape: 'an `instanceof Error`, which a device-floor rule rewrites',
+    },
   ])('should leave $shape alone', { timeout: 60_000 }, async ({ file }) => {
     await expect(
       lintFixture(appPreset, 'floor', `settings/${file}`),
     ).resolves.toStrictEqual([])
   })
+})
+
+// The five rules that each write an API Node 24 or 26 ships run for the
+// device (`DEVICE_NODE_FLOOR`) and step down in the webview floor block,
+// whose engine has none of the five. The run is the floor's own fixture,
+// one directory away from the block's glob.
+const deviceFloorRules = [
+  'unicorn/prefer-error-is-error',
+  'unicorn/prefer-iterator-concat',
+  'unicorn/prefer-regexp-escape',
+  'unicorn/prefer-uint8array-base64',
+  'unicorn/prefer-uint8array-hex',
+] as const
+
+describe('device floor', () => {
+  it.each(presets)(
+    'should run its five rules on a Node file via $presetName',
+    { timeout: 60_000 },
+    async ({ preset }) => {
+      const rules = await resolveRules(preset, 'src/index.ts')
+
+      expect(
+        deviceFloorRules.map((rule) => severityOf(rules[rule])),
+      ).toStrictEqual([2, 2, 2, 2, 2])
+    },
+  )
+
+  it(
+    'should turn the five off in a webview floor file',
+    { timeout: 60_000 },
+    async () => {
+      const rules = await resolveRules(appPreset, 'settings/index.mts')
+
+      expect(
+        deviceFloorRules.map((rule) => severityOf(rules[rule])),
+      ).toStrictEqual([0, 0, 0, 0, 0])
+    },
+  )
+
+  it(
+    'should report an `instanceof Error` outside the webview floor',
+    { timeout: 60_000 },
+    async () => {
+      await expect(
+        lintFixture(appPreset, 'floor', 'device/instanceof-error.mts'),
+      ).resolves.toStrictEqual(['unicorn/prefer-error-is-error'])
+    },
+  )
 })
 
 // Zero-warning policy, made mechanical: a preset's `warn` is raised in

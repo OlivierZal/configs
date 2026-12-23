@@ -38,24 +38,14 @@ export interface RefusedRule {
 }
 
 /**
- * The Homey Pro runtime's Node major: 22 since firmware 12.9.0, 22.20
- * measured on the device 2026-08 (CLAUDE.md, the boundary — the four
- * runtime libraries declare it as `engines`; this package's own
- * `engines` is the toolchain's, derived from the dependency tree). Every
- * `floor` entry of the ledger waits on this number.
+ * The Homey Pro runtime's Node major: 26 since firmware 13.7.1, 26.15.1
+ * measured in an app on its release candidate, 2026-12 (CLAUDE.md, the
+ * boundary — the four runtime libraries declare it as `engines`; this
+ * package's own `engines` is the toolchain's, derived from the
+ * dependency tree). Every `floor` entry of the ledger waits on this
+ * number, and the reusable CI's default coverage leg runs on it.
  */
-export const DEVICE_NODE_FLOOR = 22
-
-// The Node major that ships each waited-on API, measured 2026-09-28 by
-// `typeof` on the toolchain's own runtimes: Node 24.19.0 (V8 13.6) has
-// `Error.isError` and `RegExp.escape` but neither `Iterator.concat` nor
-// `Uint8Array#toBase64`/`#toHex`; Node 26.7.0 (V8 14.6) has all five.
-// The unicorn sources agree wherever they name a target (24 for
-// `prefer-error-is-error` and `prefer-regexp-escape`, 26 for the two
-// `Uint8Array` rules; `prefer-iterator-concat` names none).
-const NODE_24_FLOOR = { deviceNodeFloorAtLeast: 24 }
-
-const NODE_26_FLOOR = { deviceNodeFloorAtLeast: 26 }
+export const DEVICE_NODE_FLOOR = 26
 
 const HTML_FILES = ['**/*.html']
 
@@ -543,20 +533,6 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     rule: 'unicorn/no-two-element-array-literal-loop',
   },
   {
-    class: 'floor',
-    reason:
-      "Rewrites to `Error.isError()`, a Node 24 API (the rule's own source: enable when the project targets Node.js >=24; a function on Node 24.19.0, `undefined` on 22.23.0, measured 2026-09-28); the Homey Pro runs Node 22.",
-    rule: 'unicorn/prefer-error-is-error',
-    until: NODE_24_FLOOR,
-  },
-  {
-    class: 'floor',
-    reason:
-      "Rewrites to `Iterator.concat()`, a Node 26 API — `typeof Iterator.concat` is `undefined` on Node 24.19.0 and a function on 26.7.0 (measured 2026-09-28; the rule's source names no Node target); the Homey Pro runs Node 22.",
-    rule: 'unicorn/prefer-iterator-concat',
-    until: NODE_26_FLOOR,
-  },
-  {
     class: 'domain',
     reason:
       "Neither tsconfig base sets `resolveJsonModule`, and the rewrite from `JSON.parse(readFileSync(…))` to `import … with { type: 'json' }` changes semantics — module-relative resolution instead of cwd-relative, load-once caching, a parse failure at link time instead of at the call — so the author keeps it opt-in (`recommended: false` in unicorn 75 and 76; it never arrived with 75 as CLAUDE.md once recorded).",
@@ -568,27 +544,6 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     reason:
       "In CSS a character reference is no reference: `content: '&copy;'` renders its six characters, and any reference the rule would write renders its own the same way. CSS spells a character by its escape (`\\A9`) or as itself, so the rule's correction is a second wrong form. In unicorn 81's `recommended-css`, which the CSS block does not extend.",
     rule: 'unicorn/prefer-named-character-references',
-  },
-  {
-    class: 'floor',
-    reason:
-      "Rewrites to `RegExp.escape()`, a Node 24 API (the rule's own source: enable when targeting Node.js 24; a function on Node 24.19.0, `undefined` on 22.23.0, measured 2026-09-28); the Homey Pro runs Node 22.",
-    rule: 'unicorn/prefer-regexp-escape',
-    until: NODE_24_FLOOR,
-  },
-  {
-    class: 'floor',
-    reason:
-      "Rewrites to `Uint8Array#toBase64()`, a Node 26 API (the rule's own source: enable when targeting Node.js 26; `undefined` on Node 24.19.0, a function on 26.7.0, measured 2026-09-28); the Homey Pro runs Node 22.",
-    rule: 'unicorn/prefer-uint8array-base64',
-    until: NODE_26_FLOOR,
-  },
-  {
-    class: 'floor',
-    reason:
-      "Rewrites to `Uint8Array#toHex()`, a Node 26 API (the rule's own source: enable when targeting Node.js 26; `undefined` on Node 24.19.0, a function on 26.7.0, measured 2026-09-28); unicorn 75 and 76 ship it `recommended: false`, so it never arrived — CLAUDE.md's unicorn 75 entry recorded it as recommended by mistake.",
-    rule: 'unicorn/prefer-uint8array-hex',
-    until: NODE_26_FLOOR,
   },
   {
     class: 'conflicting',

@@ -116,15 +116,21 @@ re-read every earlier verdict against it (Plugin triage).
   `eslint-plugin-es-x`'s `^22.23.0 || ^24.18.0 || >=26.4.0` (22.22.2
   before it, from `eslint-plugin-package-json`'s
   `^22.22.2 || >=24.15.0`). It is not `engines`. The four libraries keep
-  `engines` at the device floor (22.20, what their code needs where it
-  runs); below the install floor npm still installs, but only under an
-  `EBADENGINE` warning — which is why the apps' 22.20 coverage leg
-  installs at all, and why a fresh clone must be told the install floor
-  rather than meet it as a warning. This package and the three apps
-  derive `engines` the same way and state the device floor elsewhere.
-  Recorded 2026-09-07 with the libraries' move to 22.22.2 (their 5.0.0
-  adoption), moved 2026-09-27 with es-x; re-derive when the tree moves,
-  never nudge by hand.
+  `engines` at the device floor, what their code needs where it runs,
+  and this package and the three apps derive theirs from their tree
+  and state the device floor elsewhere. Recorded 2026-09-07 with the
+  libraries' move to 22.22.2 (their 5.0.0 adoption), moved 2026-09-27
+  with es-x; re-derive when the tree moves, never nudge by hand.
+- The device floor is Node 26 (`DEVICE_NODE_FLOOR`), ABOVE the install
+  floor, where it sat below it while the device ran Node 22 (22.20
+  against 22.23.0, an `EBADENGINE` warning on the apps' coverage leg).
+  So the two floors no longer meet in one number everywhere. A
+  repository whose code runs on a Homey needs the device floor to run
+  its own suite: the four libraries name it in `engines` and in
+  `.nvmrc`, and an app, whose tree holds those libraries, derives the
+  same floor from it. This package holds none of them and runs on no
+  Homey: its `engines` and its `.nvmrc` stay the toolchain's, and its
+  CI names its own legs for that reason (CI matrix doctrine).
 
 ## Naming doctrine
 
@@ -272,6 +278,12 @@ catch.
   then never report, and a required context that never reports blocks
   every merge — a caller changing it updates its ruleset in the same
   move. The default list is test-pinned for that reason.
+- The default's coverage leg is the device floor: `Test (Node 26)`,
+  the Node class a Homey runs the family's code on, held to
+  `DEVICE_NODE_FLOOR` by the suite so that the leg and the lint's
+  floor move in one pull request. It is what refuses eslint-plugin-n
+  (Plugin triage). This repository passes its own list, on the lowest
+  line its `engines` admits: nothing here reaches a Homey.
 - `Test (Node latest)` must stay OUT of the required contexts: its
   `continue-on-error` keeps the RUN green, not the check run. Verified
   holding on all eight repos (re-read 2026-08-30, api-core included);
@@ -1821,6 +1833,45 @@ pins the owner, its severity and a real run, and the recipe below gains
 the step that was missing.
 A bound that can report: a minor.
 
+The device floor moves to Node 26 (prepared 2026-12-23, ahead of the
+firmware). Homey 13.7.1 runs apps on Node 26: 26.15.1 read in an app on
+its release candidate (2026-12-22), where Athom's documentation had
+every platform on Node 22 since 12.9.0. `DEVICE_NODE_FLOOR` is 26 and
+the ledger's suite does what it was built for: the five `floor`
+refusals go red, and each rule is judged on the practice it holds, as
+any other. All five are adopted in the shared table.
+`prefer-error-is-error`: `Error.isError()` reads the brand an error
+carries, where `instanceof` asks which realm's constructor built it and
+says no to an error from another one, a `vm` context or a test
+environment's. `prefer-regexp-escape`: the platform's own escaping of a
+string meant as a literal pattern, where a hand-written character class
+is a list somebody keeps complete. `prefer-iterator-concat`: sources
+walked in turn, where a spread builds an array to iterate it once.
+`prefer-uint8array-base64` and `prefer-uint8array-hex`: the standard's
+codecs, with no `Buffer`, which Node alone has, and no round trip
+through a binary string; `checkBufferDecoding` stays at its default,
+the strict side.
+The webview floor takes none of the five: browser-compat-data 8.1.14
+(read 2026-12-23) dates `RegExp.escape` and the `Uint8Array` codecs to
+Safari 18.2, `Iterator.concat` to 26.4 and `Error.isError` to no
+release, and es-x's edition table refuses each in a floor file. So
+`webviewFloorBlock` turns the five off, live offs, and the suite runs
+both sides: an `instanceof Error` reported one directory outside the
+floor and left alone inside it, where `Error.isError()` is es-x's to
+report.
+Measured the same day, each rule at `error` over the files each
+repository lints, then each report placed by the config its file
+resolves to: 20 on Node files (melcloud-mcp 8, melcloud-api 6,
+homey-kit 3, api-core 2, heatzy-api 1; none in the three apps, none
+here) and 3 in floor files, which stay as they are (homey-kit's
+`getErrorMessage` and its webview boot, com.melcloud's settings page).
+12 are an `instanceof Error`, which the fixer rewrites; the 8 others
+are written by hand in the adoptions, a `toString('base64url')` on a
+`Buffer` and a spread of two iterables.
+The reusable CI's default coverage leg moves with the floor, 22 to 26
+(CI matrix doctrine), which renames a required check in every caller
+that takes the default: a major.
+
 Maintenance is a gate — an unmaintained plugin is refused regardless of
 coverage — and the claim is scoped to what was measured: the three
 long-standing refusals (n, promise, security) are active under
@@ -1835,7 +1886,8 @@ was reached, so their maintenance was not measured.
 
 - **eslint-plugin-n — REFUSED, owned by the CI matrix and real
   coverage.** The fleet measurement put every device on the same Node
-  class the CI matrix already tests (the `Test (Node 22)` leg), and the
+  class the CI matrix already tests (the default coverage leg, which
+  the suite holds to `DEVICE_NODE_FLOOR`), and the
   100 % real-coverage bar makes every shipped line EXECUTE under that
   Node in CI — a dynamic, exhaustive check the plugin's static
   approximation cannot beat; what it would add reduces to earlier
@@ -1890,7 +1942,8 @@ was reached, so their maintenance was not measured.
   twin of `require-unicode-regexp` at `u`, and the one Web API the
   floor excludes — `AbortSignal.any`, 17.4 — is banned by hand, since
   es-x is ES-only. Applied to the floor files alone, never
-  family-wide: nothing else in the family runs below Node 22. Its cost
+  family-wide: nothing else in the family runs below the device floor.
+  Its cost
   is the install floor: es-x requires `^22.23.0 || ^24.18.0 || >=26.4.0`,
   which moved `.nvmrc` and `engines` (the boundary above).
 - **eslint-plugin-regexp — ADOPTED 7.0.0, narrowed.** `flat/recommended`
@@ -2218,6 +2271,17 @@ it on a fixture project (a Map iterator's `.map` reports, an array's
 `.map` over `Object.entries` does not). The block carries `extends`, so
 it is a `defineConfig` input — the shape every consumer already feeds
 it to.
+
+The block is also where the two floors meet. The shared table runs five
+unicorn rules for the device's Node, each writing an API this engine
+lacks (`prefer-error-is-error`, `prefer-iterator-concat`,
+`prefer-regexp-escape`, `prefer-uint8array-base64`,
+`prefer-uint8array-hex`: the device-floor entry of Plugin triage), and
+the edition table refuses what their fixers write. They are LIVE offs
+here, so a module a webview bundle can reach keeps its `instanceof
+Error`, which is why a library names its floor files with care: a
+shared module left out of them would be rewritten for Node and break in
+the page.
 
 ## Agent workflows — reads in the agent, writes in deterministic steps
 

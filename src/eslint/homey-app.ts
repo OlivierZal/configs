@@ -199,6 +199,17 @@ export const webviewFloorBlock = (
     // webview code at `u` (es2024, above the derived floor), so the
     // requirement steps down here, it does not disappear.
     'require-unicode-regexp': ['error', { requireFlag: 'u' }],
+    // The five rules the shared table runs for the DEVICE's Node each
+    // write an API this engine lacks: browser-compat-data 8.1.14 (read
+    // 2026-12-23) dates `RegExp.escape` and the `Uint8Array` codecs to
+    // Safari 18.2, `Iterator.concat` to 26.4, and `Error.isError` to no
+    // release yet. The edition table above refuses what they would
+    // write, so they are off here, the one place the two floors meet.
+    'unicorn/prefer-error-is-error': 'off',
+    'unicorn/prefer-iterator-concat': 'off',
+    'unicorn/prefer-regexp-escape': 'off',
+    'unicorn/prefer-uint8array-base64': 'off',
+    'unicorn/prefer-uint8array-hex': 'off',
   },
 })
 

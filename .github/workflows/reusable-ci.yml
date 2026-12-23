@@ -199,10 +199,11 @@ on:
       # installs the 22.2 line and names the leg `Test (Node 22.2)`.
       # Every entry names a required status check (`Test (Node
       # <version>)`), so changing this list means updating the caller's
-      # ruleset in the same move.
+      # ruleset in the same move. The coverage leg of the default is the
+      # device floor, the Node class a Homey runs the family's code on.
       node-versions:
         default: >-
-          [{"node-version": "22", "coverage": true},
+          [{"node-version": "26", "coverage": true},
           {"node-version": "latest"}, {"node-version": "lts/*"}]
         required: false
         type: string
