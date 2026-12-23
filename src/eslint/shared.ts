@@ -1,10 +1,11 @@
 // Every fragment the two family presets assemble from. Rules that read
 // differently per family (Homey webview constraints, wire-protocol
 // vocabularies) live in the presets; per-repo verdicts (documented
-// `'off'` ledgers, ignores) stay in each consumer's overlay.
+// `'off'` ledgers, the ignores of a repository's own outputs) stay in
+// each consumer's overlay.
 import type { Linter } from 'eslint'
-import type { Config, defineConfig } from 'eslint/config'
 import { recommended as commentsRecommended } from '@eslint-community/eslint-plugin-eslint-comments/configs'
+import { type Config, type defineConfig, globalIgnores } from 'eslint/config'
 import { flatConfigs as importXConfigs } from 'eslint-plugin-import-x'
 import { jsdoc } from 'eslint-plugin-jsdoc'
 import { configs as packageJsonConfigs } from 'eslint-plugin-package-json'
@@ -50,6 +51,28 @@ export const mainLanguageOptions: { parserOptions: Linter.ParserOptions } = {
     warnOnUnsupportedTypeScriptVersion: false,
   },
 }
+
+/**
+ * Keeps the agent sessions' directory out of every run. `.claude/`
+ * holds their settings and their worktrees, each a checkout of the very
+ * repository: linted, a worktree reports every file a second time and
+ * fails the resolution of its imports from a root with no
+ * `node_modules`. git ignores the directory in every repository of the
+ * family and ESLint reads no `.gitignore`, so the presets say it once.
+ */
+export const agentSessionsIgnore: Config = globalIgnores(
+  ['.claude/'],
+  '@olivierzal/configs/agent-sessions',
+)
+
+/**
+ * The rules no directive switches off, in any file a preset lints. A
+ * block that restricts more restates these: its options replace the
+ * main block's, they do not add to them.
+ */
+export const restrictedDisables: readonly string[] = [
+  '@typescript-eslint/naming-convention',
+]
 
 /**
  * Makes an `eslint-disable` directive or an inline configuration that
@@ -935,7 +958,7 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // through a scoped entry, never through a comment.
   '@eslint-community/eslint-comments/no-restricted-disable': [
     'error',
-    '@typescript-eslint/naming-convention',
+    ...restrictedDisables,
   ],
   // Owned by `unicorn/no-abusive-eslint-disable`: both report a
   // directive that names no rule, on all three directive forms (double
@@ -944,6 +967,24 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // Owned by `linterOptions.reportUnusedDisableDirectives: 'error'`,
   // which reaches `eslint-enable` too.
   '@eslint-community/eslint-comments/no-unused-enable': 'off',
+  // An `/* eslint rule: "off" */` comment configures a rule from inside
+  // the file it judges. It is no directive, so the restriction above
+  // never sees it: measured 2026-12-23, one switched a floor rule off
+  // in a floor file and another the naming rule, with no report at
+  // all. The four directive forms are the comments ESLint obeys here;
+  // `global`, `exported` and `eslint-env` go with the fifth, typed ESM
+  // sources having no use for them. No site in the family that day.
+  '@eslint-community/eslint-comments/no-use': [
+    'error',
+    {
+      allow: [
+        'eslint-disable',
+        'eslint-disable-line',
+        'eslint-disable-next-line',
+        'eslint-enable',
+      ],
+    },
+  ],
   // Every directive says why, `eslint-enable` included (the default
   // `ignore: []`): of the 48 directives across the eight repositories,
   // the eight undescribed enables got their description with the 7.0.0

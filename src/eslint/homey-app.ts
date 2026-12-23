@@ -1,6 +1,7 @@
 // The Homey-app family preset: everything the three apps share. Each
-// app's overlay keeps only its documented verdicts (ignores, `'off'`
-// ledgers) and the globs below that genuinely differ per app.
+// app's overlay keeps only its documented verdicts (the ignores of its
+// own outputs, `'off'` ledgers) and the globs below that genuinely
+// differ per app.
 import type { Linter } from 'eslint'
 import { type Config, defineConfig } from 'eslint/config'
 import { globs as tsGlobs } from 'typescript-eslint'
@@ -16,6 +17,7 @@ import {
   type ConfigWithExtends,
   type NamingConventionOptions,
   type TemplateExpressionAllowEntry,
+  agentSessionsIgnore,
   configFileGlob,
   configJsBlock,
   configTsBlock,
@@ -28,6 +30,7 @@ import {
   markdownBlock,
   packageJsonBlock,
   perfectionistSettings,
+  restrictedDisables,
   sharedClassGroups,
   sharedClassGroupsTail,
   sharedMainRules,
@@ -116,6 +119,23 @@ const lifecycleHooks = [
 const lifecycleGroupName = (hook: string): string =>
   `homey-lifecycle-${hook.slice(2).toLowerCase()}`
 
+// What no directive switches off in a floor file: the floor's own
+// rules, every `es-x` one and the three the block sets beside them,
+// after the main block's entries, restated because a block's option
+// replaces the one it meets. A name without a slash holds for any
+// plugin's rule of that name. The set is for the day the two lists
+// share an entry: the rule's schema refuses a duplicate, and ESLint
+// would throw on every floor file instead of reporting.
+const floorRestrictedDisables: readonly string[] = [
+  ...new Set([
+    ...restrictedDisables,
+    'es-x/*',
+    'import-x/no-nodejs-modules',
+    'no-restricted-properties',
+    'require-unicode-regexp',
+  ]),
+]
+
 /**
  * The webview runtime floor as a standalone block. Derived, not
  * preventive: the Homey mobile app requires iOS 16.4 or later — the App
@@ -155,6 +175,15 @@ const lifecycleGroupName = (hook: string): string =>
  * browser — the lint is the only guard (the apps' bundle would fail
  * anyway). Zero sites in every perimeter (2026-09-27).
  *
+ * A directive that names a floor rule is itself the report in a floor
+ * file (`no-restricted-disable`, 10.3.0): it would suppress the one
+ * report that says a feature ships to the engine the floor is derived
+ * from. An inline configuration comment would do the same without
+ * being a directive: the main table refuses those in every file
+ * (`no-use`). What no lint closes is a directive that names the guard
+ * itself beside the rule, which is review's to refuse. No comment of
+ * the family did any of it when this landed (2026-12-23).
+ *
  * The tsconfig `lib` cannot express this (one project, two runtimes),
  * so the constraint lives here. Exported for consumers that need the
  * floor without the full app preset (a library shipping webview-bundled
@@ -171,6 +200,11 @@ export const webviewFloorBlock = (
   extends: [esx.configs['flat/restrict-to-es2023']],
   files: [...files],
   rules: {
+    // A directive that names one of these is the report (the list).
+    '@eslint-community/eslint-comments/no-restricted-disable': [
+      'error',
+      ...floorRestrictedDisables,
+    ],
     // BCD 6.1.5 (2026-09-27): shipped by Safari iOS 16.4, the floor's
     // own engine — the edition table says es2026 for `Array.fromAsync`
     // and es2024 for the four other offs, the engine says yes to all.
@@ -793,6 +827,7 @@ export const homeyApp = (options: HomeyAppOptions): Config[] => {
   const isScoped = wireNamingFiles.length > 0
 
   return defineConfig([
+    agentSessionsIgnore,
     linterOptionsBlock,
     appMainBlock({
       bundledSourceGlobs,

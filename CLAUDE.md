@@ -59,6 +59,27 @@ re-read every earlier verdict against it (Plugin triage).
   and any rule adjustment with a repo-local reason live in each
   consumer's overlay, never here. Moving a verdict here silently
   imposes it on every other consumer.
+- ONE ignore is family policy, and the presets carry it since 10.3.0:
+  `.claude/` (`agentSessionsIgnore`, first block of both). It is the
+  agent sessions' directory, and a session's worktree
+  (`.claude/worktrees/<name>/`) is a checkout of the very repository.
+  Every repository of the family git-ignores the directory whole and
+  none tracks a file under it (nine repositories, measured 2026-12-23),
+  which is the "measured identical" the first bullet asks for; ESLint
+  reads no `.gitignore`, so the host linted the checkout: every file a
+  second time, its imports unresolved from a root with no
+  `node_modules`. Measured that day in one consumer: 122 errors, every
+  one in a neighbouring session's worktree, none in CI, which never
+  sees the directory. Two consumers already ignored it in their own
+  overlay; said once here, those two entries go with the adoption.
+  The pattern is the ROOT's: a `.claude/` deeper in the tree is nobody's
+  session, and a session linting from inside its worktree has that
+  worktree for root, so it still lints its own checkout (both measured
+  by an independent reading before the release).
+  Reading the consumer's whole `.gitignore` (`includeIgnoreFile`, which
+  `eslint/config` exports) was NOT taken: it would move every
+  repository's own ignores here at once, the opposite of the bullet
+  above, for one directory.
 - Path-bearing options (`outDir`, `rootDir`, `include`) never enter the
   tsconfig bases: paths in an extended tsconfig resolve relative to the
   BASE file (inside `node_modules` for consumers), so a base carrying
@@ -1924,6 +1945,36 @@ was reached, so their maintenance was not measured.
   `no-restricted-disable` on
   `@typescript-eslint/naming-convention`, the naming doctrine
   mechanised (anything of our own naming gets renamed, not excused).
+  The floor block restricts more since 10.3.0: in a floor file a
+  directive that names one of the floor's own rules (`es-x/*`,
+  `import-x/no-nodejs-modules`, `no-restricted-properties`,
+  `require-unicode-regexp`) is itself the report. A directive
+  suppresses the report it names, so the feature would ship to the
+  iOS 16.4 WebKit with nothing left to say so, and "never add a
+  disable" was held there by review alone (found by an independent
+  reading of the libraries' floor suites, 2026-12-23). The block
+  restates the naming entry (`restrictedDisables`): a block's options
+  replace the main block's, they do not add to them, and a floor file
+  would otherwise have lost it. Not one directive of the family named
+  a floor rule that day, so the adoptions change no code. Three limits,
+  each measured by the reading before the release. The guard follows
+  the floor's own globs: the wider `u` pin two libraries hold over all
+  of `src` is not behind it, their modules off the floor being held out
+  of a page by their closure suites. A consumer block that set
+  `no-restricted-disable` after the floor block would replace the list
+  for the files it matches. And a directive that names the guard itself
+  beside the rule suppresses both: no lint closes that, the guard's
+  name in a comment is review's to refuse.
+  `no-use` joined with it, in the main table: the restriction reads
+  DIRECTIVES, and an `/* eslint rule: "off" */` comment is none. It
+  configures the rule from inside the file, and measured that day it
+  switched a floor rule off in a floor file, and the naming rule in
+  any file, with no report at all: the naming entry had been open that
+  way since 7.0.0. The four directive forms (`eslint-disable`, its two
+  line forms, `eslint-enable`) are the only comments ESLint obeys
+  here; `global`, `exported` and `eslint-env` are refused with the
+  fifth, which typed ESM sources have no use for. No such comment in
+  the family (2026-12-23).
   Two LIVE offs: `no-unlimited-disable` is owned by
   `unicorn/no-abusive-eslint-disable` (both fire on the three directive
   forms, measured), `no-unused-enable` by

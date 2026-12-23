@@ -6,5 +6,5 @@
     "target": "esnext",
     "types": ["node"]
   },
-  "include": ["settings/**/*.mts"]
+  "include": ["device/**/*.mts", "settings/**/*.mts"]
 }
