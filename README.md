@@ -206,11 +206,21 @@ flag (use `u`) and any import of a Node.js built-in module. The few
 later features that engine does ship, such as `String#isWellFormed` and
 `Array.fromAsync`, are accepted.
 
+An `eslint-disable` comment that names a rule of the floor is itself an
+error in those files. Leave `no-restricted-disable` to the floor there:
+options of your own, set after it, would replace its list.
+
 ### What both presets enforce
 
 - Every rule is an error: there are no warnings. An `eslint-disable`
   comment needs a description, is an error when it silences nothing, and
-  may not disable `@typescript-eslint/naming-convention`.
+  may not disable `@typescript-eslint/naming-convention`. No other
+  ESLint comment is accepted: a rule is configured in the config file,
+  never by an `/* eslint rule: "off" */` comment in the file it judges.
+- `.claude/` at the repository root is left out of the run: the
+  directory of the Claude Code sessions, whose worktrees are checkouts
+  of the repository itself. The ignores of your own outputs stay in
+  your config, as in the examples above.
 - Linting is type-aware, root `*.config.js` and `*.config.mjs` files
   included: run ESLint from the repository root.
 - A config file assigns its configuration to an annotated constant and
