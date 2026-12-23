@@ -1,6 +1,7 @@
 // The published-library family preset: everything the API clients
 // share. Each library's overlay keeps only its documented verdicts
-// (ignores, `'off'` ledgers) and its wire-protocol naming entry.
+// (the ignores of its own outputs, `'off'` ledgers) and its
+// wire-protocol naming entry.
 import { readFileSync } from 'node:fs'
 
 import type { Linter } from 'eslint'
@@ -12,6 +13,7 @@ import perfectionist from 'eslint-plugin-perfectionist'
 import {
   type ConfigWithExtends,
   type NamingConventionOptions,
+  agentSessionsIgnore,
   changelogBlock,
   configFileGlob,
   configJsBlock,
@@ -230,6 +232,7 @@ export const library = (options: LibraryOptions = {}): Config[] => {
   ]
 
   return defineConfig([
+    agentSessionsIgnore,
     linterOptionsBlock,
     jsdocBlock(['src/**/*.ts'], { isPublished: true }),
     libraryMainBlock(isScoped ? libraryNaming([]) : naming, entryPoints),
