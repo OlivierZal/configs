@@ -6,7 +6,7 @@ workflow expected before opening a pull request.
 ## Prerequisites
 
 - Node.js matching `engines.node` in [`package.json`](package.json) —
-  currently `^22.23.0 || ^24.18.0 || >=26.4.0`, the floor the installed
+  currently `^22.23.0 || ^24.18.0 || >=26.13.0`, the floor the installed
   tree itself imposes (`eslint-plugin-es-x`'s own range intersected
   with `eslint-plugin-package-json`'s) rather than a round number;
   `.nvmrc` names its lowest member

@@ -81,7 +81,7 @@
     "eslint-plugin-es-x": "10.1.0",
     "eslint-plugin-import-x": "4.20.1",
     "eslint-plugin-jsdoc": "65.9.0",
-    "eslint-plugin-package-json": "1.15.0",
+    "eslint-plugin-package-json": "2.0.0-beta.5",
     "eslint-plugin-perfectionist": "5.14.0",
     "eslint-plugin-regexp": "3.3.3",
     "eslint-plugin-unicorn": "81.0.2",
@@ -112,7 +112,7 @@
     "vitest": ">=5"
   },
   "engines": {
-    "node": "^22.23.0 || ^24.18.0 || >=26.4.0"
+    "node": "^22.23.0 || ^24.18.0 || >=26.13.0"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
