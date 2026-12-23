@@ -229,6 +229,23 @@ describe(homeyApp, () => {
     expect(rules).not.toHaveProperty('no-restricted-syntax')
   })
 
+  // A block's options replace the main block's: the floor restates the
+  // naming entry beside its own rules, or a floor file would lose it.
+  it('should refuse a directive on a floor rule and on the naming rule', () => {
+    expect(
+      floorEntry?.rules?.[
+        '@eslint-community/eslint-comments/no-restricted-disable'
+      ],
+    ).toStrictEqual([
+      'error',
+      '@typescript-eslint/naming-convention',
+      'es-x/*',
+      'import-x/no-nodejs-modules',
+      'no-restricted-properties',
+      'require-unicode-regexp',
+    ])
+  })
+
   it('should pin the main rule inventory', () => {
     expect(
       Object.keys(mainRulesOf(appPreset)).toSorted((first, second) =>
@@ -1587,6 +1604,81 @@ describe('webview floor', () => {
       lintFixture(appPreset, 'floor', `settings/${file}`),
     ).resolves.toStrictEqual([])
   })
+
+  // A directive suppresses the report it names, so the feature would
+  // ship to the engine with nothing left to say so: in a floor file the
+  // directive is the report, and the only one.
+  it.each([
+    { file: 'with-resolvers.mts', rule: 'an `es-x` rule' },
+    { file: 'node-import.mts', rule: '`import-x/no-nodejs-modules`' },
+    { file: 'abort-any.mts', rule: '`no-restricted-properties`' },
+    { file: 'v-flag.mts', rule: '`require-unicode-regexp`' },
+    { file: 'naming.mts', rule: 'the naming rule, as in any file' },
+  ])(
+    'should report a directive that switches off $rule',
+    { timeout: 60_000 },
+    async ({ file }) => {
+      await expect(
+        lintFixture(appPreset, 'floor', `settings/directive/${file}`),
+      ).resolves.toStrictEqual([
+        '@eslint-community/eslint-comments/no-restricted-disable',
+      ])
+    },
+  )
+
+  it(
+    'should leave such a directive to a file off the floor',
+    { timeout: 60_000 },
+    async () => {
+      await expect(
+        lintFixture(appPreset, 'floor', 'device/directive-v-flag.mts'),
+      ).resolves.toStrictEqual([])
+    },
+  )
+
+  // An `/* eslint rule: "off" */` comment is no directive: it sets the
+  // rule from inside the file, where the restriction never looks. It is
+  // refused as a comment, in a floor file as anywhere.
+  it.each([
+    {
+      file: 'settings/inline/with-resolvers.mts',
+      what: 'a floor rule in a floor file',
+    },
+    { file: 'device/inline-naming.mts', what: 'the naming rule off the floor' },
+  ])(
+    'should report an inline configuration that switches off $what',
+    { timeout: 60_000 },
+    async ({ file }) => {
+      await expect(
+        lintFixture(appPreset, 'floor', file),
+      ).resolves.toStrictEqual(['@eslint-community/eslint-comments/no-use'])
+    },
+  )
+})
+
+// `.claude/` is the agent sessions' own, their worktrees included: a
+// checkout of the repository inside the repository. Each path under it
+// comes with the same path outside it, which a preset does lint, and
+// the directory is the root's: a deeper one is nobody's session.
+describe.each(presets)('agent sessions via $presetName', ({ preset }) => {
+  it.each([
+    { file: '.claude/worktrees/x/src/index.ts', isIgnored: true },
+    { file: 'worktrees/x/src/index.ts', isIgnored: false },
+    { file: '.claude/settings.local.json', isIgnored: true },
+    { file: 'settings.local.json', isIgnored: false },
+    { file: 'packages/a/.claude/index.ts', isIgnored: false },
+  ])(
+    'should answer $isIgnored when asked whether $file is ignored',
+    async ({ file, isIgnored }) => {
+      const eslint = new ESLint({
+        cwd: resolvedCwd,
+        overrideConfig: preset,
+        overrideConfigFile: true,
+      })
+
+      await expect(eslint.isPathIgnored(file)).resolves.toBe(isIgnored)
+    },
+  )
 })
 
 // Zero-warning policy, made mechanical: a preset's `warn` is raised in
