@@ -886,7 +886,9 @@ drop their restatement, the three apps drop their hook-level
 `vi.clearAllMocks()`, and `vitest/no-restricted-vi-methods` keeps them
 out; `toThrow('')` now matches any message, so a `no-restricted-syntax`
 selector in the test block refuses the vacuous argument. The peer
-floor stays `vitest: '>=4'` until the next major names 5.
+floor names 5 since 2026-12-23, for the next major to publish: these
+verdicts hold under 5 alone. Under vitest 4 nothing clears the mocks by
+default, and the test block refuses the call that would.
 unicorn 75 and jsdoc 64.5 were read on 2026-09-17 (6.4.0). unicorn 75
 adds twenty rules; of its ten JS/TS ones, eight are in `recommended`
 (`true` or `'unopinionated'` in the rule metadata, both of which the
@@ -2487,7 +2489,13 @@ the device-floor major a `floor` refusal waits on — and
 installed plugins: the rule exists and is not deprecated, it is off or
 absent wherever its plugin runs, its owner runs at `error`, and a
 `floor` refusal goes red the day `DEVICE_NODE_FLOOR` reaches the API it
-waits for, forcing the adoption. Absence of a use case is not a
+waits for, forcing the adoption. That constant is the LOWEST Node among
+the Homey Pro models the apps serve, the 2016-2019 ones included: a
+newer Node on the later models would not move it, because a manifest
+asks for a version of Homey, never for a model nor a version of Node, so
+code written for the newer one would install on the older models and
+fail there. It moves with the owner's decision to stop serving them, never
+with a firmware. Absence of a use case is not a
 refusal of a practice: the three offs on `unicorn/comment-content`,
 `string-content` and `id-match` — rules that enforce only what their
 options declare, and the family declares nothing — were deleted

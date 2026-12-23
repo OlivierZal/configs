@@ -35,7 +35,7 @@ version and the tag your workflow references name.
 ## Requirements
 
 - Node.js `^22.23.0 || ^24.18.0 || >=26.13.0`.
-- `eslint >=10.6.0`, `prettier >=3.5` and `vitest >=4`: peer
+- `eslint >=10.6.0`, `prettier >=3.5` and `vitest >=5`: peer
   dependencies, to declare in your own `devDependencies`.
 - `jiti`, which ESLint needs to load an `eslint.config.ts`, and
   `@vitest/coverage-v8`, which `vitest --coverage` needs: both in your

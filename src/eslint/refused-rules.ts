@@ -38,11 +38,14 @@ export interface RefusedRule {
 }
 
 /**
- * The Homey Pro runtime's Node major: 22 since firmware 12.9.0, 22.20
- * measured on the device 2026-08 (CLAUDE.md, the boundary — the four
- * runtime libraries declare it as `engines`; this package's own
- * `engines` is the toolchain's, derived from the dependency tree). Every
- * `floor` entry of the ledger waits on this number.
+ * The lowest Node major among the Homey Pro models the apps serve, the
+ * 2016-2019 ones included: 22 since firmware 12.9.0, 22.20 measured on
+ * the device 2026-08 (CLAUDE.md, the boundary — the four runtime
+ * libraries declare it as `engines`; this package's own `engines` is the
+ * toolchain's, derived from the dependency tree). A newer Node on the
+ * later models would not move it: a manifest asks for a version of
+ * Homey, never for a model nor a version of Node. Every `floor` entry of the
+ * ledger waits on this number.
  */
 export const DEVICE_NODE_FLOOR = 22
 
