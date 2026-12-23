@@ -2281,7 +2281,11 @@ the edition table refuses what their fixers write. They are LIVE offs
 here, so a module a webview bundle can reach keeps its `instanceof
 Error`, which is why a library names its floor files with care: a
 shared module left out of them would be rewritten for Node and break in
-the page.
+the page. Each app holds its end of that since 2026-12-23: its floor
+suite names the library modules its page bundles emit (esbuild's
+metafile), so one that joins a page fails there and is read against its
+library's list. A module taken OUT of a library's list while a page
+holds it is seen by no suite.
 
 ## Agent workflows — reads in the agent, writes in deterministic steps
 
