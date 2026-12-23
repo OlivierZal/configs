@@ -109,7 +109,12 @@ re-read every earlier verdict against it (Plugin triage).
   `^22.23.0 || ^24.18.0 || >=26.4.0`, package-json's range is the
   `^22.22.2 || >=24.15.0` above, and their intersection —
   `^22.23.0 || ^24.18.0 || >=26.4.0`, es-x's own range, the narrower
-  of the two — is what `engines` names now.
+  of the two — was what `engines` named until package-json 2.0, whose
+  range is `^22.22.2 || ^24.15.0 || >=26.13.0`: the intersection is
+  `^22.23.0 || ^24.18.0 || >=26.13.0` since (derived 2026-12-23 over
+  every `engines` of the lock: nothing else binds above 22.23.0,
+  24.18.0 or 26.13.0), and each consumer re-derives its own at the
+  adoption.
 - `.nvmrc` is the INSTALL floor, in every repo of the family, and it is
   derived HERE: the lowest Node the tree this package imposes on every
   consumer installs on — 22.23.0 since 7.0.0, from
@@ -2104,9 +2109,13 @@ Prettier neither guarantees nor contradicts belongs at `error`.
 ## The package.json order handover
 
 Field and collection order in `package.json` are the FORMATTER's, and
-7.0.0 made the presets say so: `package-json/order-properties` (from
-the plugin's `stylistic` set) and `package-json/sort-collections` (from
-`recommended`) are LIVE offs in `packageJsonBlock`. Both wrap
+7.0.0 made the presets say so, with two LIVE offs in
+`packageJsonBlock`: `package-json/order-properties` (then in the
+plugin's `stylistic` set) and `package-json/sort-collections` (then in
+`recommended`). eslint-plugin-package-json 2.0 moved both:
+`sort-collections` is turned on by `stylistic` and stays a live `off`,
+while `order-properties` left every preset, so its `off` validated
+nothing any more and became a ledger row, class `redundant`. Both wrap
 `sort-package-json`, as does `prettier-plugin-packagejson` in the
 family's prettier preset — three readers of one table whose orders are
 identical today but move in minors and ride two different Dependabot

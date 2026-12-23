@@ -2546,20 +2546,6 @@ const sharedPackageJsonRules: NonNullable<Config['rules']> = {
   // purged with `rm -rf`), never a platform taken off the list.
   // Suggestions only, no fixer.
   'package-json/no-nonportable-scripts': 'error',
-  // Field and collection order are the FORMATTER's:
-  // `prettier-plugin-packagejson` (the family's prettier preset)
-  // and these two rules all wrap `sort-package-json`, whose orders
-  // are identical today but move in minors and ride two different
-  // Dependabot groups. Nor are they identical everywhere:
-  // `sort-collections` sorts the top-level keys of `exports`
-  // code-unit-wise while sort-package-json keeps path order and
-  // moves `default` last, so on a condition-keyed `exports:
-  // { types, default }` ESLint writes `{ default, types }` —
-  // TypeScript then stops seeing `types` — and Prettier restores
-  // it: a fight reproduced 2026-09-27. Formatter owns; both off,
-  // `order-properties` from `stylistic` and `sort-collections`
-  // from `recommended`.
-  'package-json/order-properties': 'off',
   // Adopted over an ABSENT domain: the family has no monorepo —
   // no `workspaces` key, no pnpm-workspace.yaml, and zero
   // `workspace:` specifiers across the eight repos (2026-08-30),
@@ -2610,7 +2596,19 @@ const sharedPackageJsonRules: NonNullable<Config['rules']> = {
   // doctrine alike. Measured 2026-09-22 at zero sites over the eight
   // repositories.
   'package-json/restrict-dist-tags': ['error', { allowed: [] }],
-  // See `order-properties`.
+  // Collection order is the FORMATTER's: `prettier-plugin-packagejson`
+  // (the family's prettier preset) and this rule both wrap
+  // `sort-package-json`, whose orders are identical today but move in
+  // minors and ride two different Dependabot groups. Nor are they
+  // identical everywhere: `sort-collections` sorts the top-level keys
+  // of `exports` code-unit-wise while sort-package-json keeps path
+  // order and moves `default` last, so on a condition-keyed `exports:
+  // { types, default }` ESLint writes `{ default, types }` —
+  // TypeScript then stops seeing `types` — and Prettier restores it:
+  // a fight reproduced 2026-09-27. Formatter owns: off where the
+  // `stylistic` preset turns it on (`recommended` until 2.0).
+  // `order-properties`, its twin for the field order, left every
+  // preset with 2.0 and is a ledger row.
   'package-json/sort-collections': 'off',
 }
 

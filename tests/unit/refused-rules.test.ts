@@ -105,6 +105,10 @@ const scopedRepresentatives: Readonly<
       presetName: 'library',
     },
   ],
+  '**/package.json': [
+    { file: 'package.json', preset: appPreset, presetName: 'homeyApp' },
+    { file: 'package.json', preset: libraryPreset, presetName: 'library' },
+  ],
   'tests/**/*.ts': [
     {
       file: 'tests/unit/app.test.ts',

@@ -59,6 +59,9 @@ const NODE_26_FLOOR = { deviceNodeFloorAtLeast: 26 }
 
 const HTML_FILES = ['**/*.html']
 
+// The manifest block both presets share (`packageJsonBlock`).
+const PACKAGE_JSON_FILES = ['**/package.json']
+
 // The app preset's CSS block (`eslint-cssicorn` and unicorn), the shared
 // JSON block (unicorn, loaded for two JSON-capable rules) and the shared
 // YAML block (unicorn's `recommended-yaml`).
@@ -450,6 +453,13 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
     reason:
       "TypeScript owns the semantic half — `new` on a non-constructor is TS2351, a class called without `new` TS2348 — leaving a casing heuristic the house naming rule contradicts: two of its three sites family-wide (api-core `src/testing/index.ts:330`, melcloud-api `tests/unit/classic-facades.test.ts:106`; the third, com.melcloud `tests/unit/create-test-instance.ts:5`, a local cast of one) are constructor PARAMETERS that `@typescript-eslint/naming-convention` MANDATES in camelCase (`selector: 'parameter'`, `format: ['camelCase']`), so the two rules cannot both be green. Its only options are name whitelists (`newIsCapExceptions`, `capIsNewExceptions`), the corpus-derived shape the doctrine refuses. Measured 2026-09-27 and again 2026-10-09 under eslint 10.12 (which reads the first code point, #21357): three sites, unchanged. Class `conflicting`, not `owned`: the owner is the compiler, which the ledger cannot name.",
     rule: 'new-cap',
+  },
+  {
+    class: 'redundant',
+    files: PACKAGE_JSON_FILES,
+    reason:
+      "The field order of a manifest is the formatter's: `prettier-plugin-packagejson` (the family's prettier preset) and this rule both wrap `sort-package-json`, so Prettier already writes the order the rule would ask for, and two readers of one table ride two Dependabot groups (CLAUDE.md, the package.json order handover). It was a live `off` while the plugin's `stylistic` preset turned it on; eslint-plugin-package-json 2.0 took it out of every preset, and an `off` on a rule nothing turns on validates nothing.",
+    rule: 'package-json/order-properties',
   },
   {
     class: 'domain',

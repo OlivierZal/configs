@@ -309,7 +309,13 @@
  * verdicts 10.0.0 had left to the owner are settled:
  * `css/selector-complexity` takes the second bound the two guides
  * share, no id, and eslint-plugin-promise stays out, the one rule it
- * was thought alone to bring held by unicorn since its 72.
+ * was thought alone to bring held by unicorn since its 72; package-json
+ * 2.0, read to 2.0.0-beta.5 (2026-12-23) — it lints through the
+ * `@eslint/json` language, which its two presets now bring themselves;
+ * `order-properties` leaves every preset, so its live `off` becomes a
+ * ledger row, and `sort-collections` moves to `stylistic`, still a
+ * live `off`; the three rules its presets gain already ran at `error`
+ * here; its engines move this package's Node 26 floor to 26.13.0.
  */
 export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   '@eslint/css': '2.0',
@@ -325,7 +331,7 @@ export const AUDITED_PLUGIN_VERSIONS: Readonly<Record<string, string>> = {
   'eslint-plugin-es-x': '10.1',
   'eslint-plugin-import-x': '4.20',
   'eslint-plugin-jsdoc': '65.9',
-  'eslint-plugin-package-json': '1.15',
+  'eslint-plugin-package-json': '2.0',
   'eslint-plugin-perfectionist': '5.14',
   'eslint-plugin-regexp': '3.3',
   'eslint-plugin-unicorn': '81.0',
