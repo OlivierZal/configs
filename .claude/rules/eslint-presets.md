@@ -10,7 +10,7 @@ paths:
 
 # ESLint presets
 
-The criterion that opens `CLAUDE.md` decides every rule. To judge one, use
+The criterion stated in `CLAUDE.md` decides every rule. To judge one, use
 the `eslint-verdict` skill. The record is `.claude/decisions/eslint-presets.md`,
 and `.claude/decisions/plugin-triage.md` for what each release brought.
 

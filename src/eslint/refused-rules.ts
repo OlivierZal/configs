@@ -9,7 +9,7 @@
  * stays an `'off'` at its rule site, with its reason, and every refusal
  * of a rule that was never on lands here, on the practice it rests on
  * (a site count is a measure beside a reason, never the reason:
- * CLAUDE.md opens with the criterion), where
+ * CLAUDE.md states the criterion), where
  * `tests/unit/refused-rules.test.ts` proves each entry against the
  * installed plugins — the rule exists and is not deprecated, it is off
  * or absent wherever its plugin is loaded, its owner (when it names one)

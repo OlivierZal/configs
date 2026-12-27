@@ -8,7 +8,7 @@ reach a new one is the `eslint-verdict` skill.
 
 ## Plugin triage — evaluated once, here
 
-Every verdict below answers to the criterion `CLAUDE.md` opens with: the
+Every verdict below answers to the criterion `CLAUDE.md` states: the
 practice a rule holds decides, and a site count, many or none, is a
 measure beside the reason.
 
@@ -1267,7 +1267,7 @@ was reached, so their maintenance was not measured.
 
 ### Measuring a candidate before adopting it
 
-A count is not a verdict (the criterion `CLAUDE.md` opens with), and a
+A count is not a verdict (the criterion `CLAUDE.md` states), and a
 verdict nobody measured is a guess. What a new rule DOES to the
 family's code is read off the corpus first, finding by finding, and
 the verdict is made on what that reading shows of the practice, never

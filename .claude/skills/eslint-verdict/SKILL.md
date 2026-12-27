@@ -5,7 +5,7 @@ description: Judge whether the family adopts, refuses or configures an ESLint ru
 
 # Judge an ESLint rule, option, plugin or release
 
-The criterion that opens `CLAUDE.md` decides. The steps below gather what
+The criterion stated in `CLAUDE.md` decides. The steps below gather what
 it needs.
 
 1. **Look for a verdict that stands.** Grep the rule's name in

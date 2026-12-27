@@ -9,7 +9,7 @@
  * tables, and move the entry in the same pull request. A patch bump
  * passes without ceremony.
  *
- * THE CRITERION of every verdict (CLAUDE.md opens with it): a rule, or
+ * THE CRITERION of every verdict (CLAUDE.md states it): a rule, or
  * an option of a rule, is adopted or refused on the practice it holds.
  * A site count decides nothing in either direction: zero sites is no
  * reason to adopt, many are no reason to refuse or to soften, and an

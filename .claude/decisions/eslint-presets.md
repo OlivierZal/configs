@@ -34,7 +34,7 @@ The test of a verdict: read its reason with the numbers struck out. If
 nothing is left, the count decided, and the verdict is to be made
 again.
 
-Written at the head of `CLAUDE.md` because the discussion came back at
+Written in `CLAUDE.md` itself because the discussion came back at
 every reading (the owner's rule: 2026-09-27, 2026-11-09, 2026-12-04,
 2026-12-20).
 9.2.0 took an option of `package-json/no-nonportable-scripts` where its
