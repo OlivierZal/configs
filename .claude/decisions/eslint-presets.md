@@ -71,15 +71,13 @@ re-read every earlier verdict against it (`plugin-triage.md`).
   `eslint/config` exports) was NOT taken: it would move every
   repository's own ignores here at once, the opposite of the bullet
   above, for one directory.
-  Narrowed on 2026-12-27, when this repository's doctrine left
-  `CLAUDE.md` for `.claude/decisions/`, `.claude/rules/` and
-  `.claude/skills/`, the same move being proposed in the eight others
-  that day. The ignore keeps those three in the lint, held to the
-  Markdown table like the file they came from, and takes out everything
-  else under the directory. Measured before it: none of the nine tracked
-  a file under `.claude/`, so a repository that has not moved yet has
-  nothing more to lint. What it costs: a file a session leaves untracked
-  in one of the three is linted too.
+  Narrowed on 2026-12-27, for 11.0.0, when the doctrine of the nine
+  repositories left `CLAUDE.md` for `.claude/decisions/`,
+  `.claude/rules/` and `.claude/skills/` (melcloud-mcp, which cuts no
+  release, has the first two). The ignore keeps those three in the
+  lint, held to the Markdown table like the file they came from, and
+  takes out everything else under the directory. What it costs: a file
+  a session leaves untracked in one of the three is linted too.
 
 ## Naming doctrine
 
