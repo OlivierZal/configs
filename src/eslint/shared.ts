@@ -53,15 +53,16 @@ export const mainLanguageOptions: { parserOptions: Linter.ParserOptions } = {
 }
 
 /**
- * Keeps the agent sessions' directory out of every run. `.claude/`
- * holds their settings and their worktrees, each a checkout of the very
- * repository: linted, a worktree reports every file a second time and
- * fails the resolution of its imports from a root with no
- * `node_modules`. git ignores the directory in every repository of the
- * family and ESLint reads no `.gitignore`, so the presets say it once.
+ * Keeps the agent sessions out of every run. `.claude/` holds their
+ * settings and their worktrees, each a checkout of the very repository:
+ * linted, a worktree reports every file a second time and fails the
+ * resolution of its imports from a root with no `node_modules`. git
+ * ignores them in every repository of the family and ESLint reads no
+ * `.gitignore`, so the presets say it once. The doctrine a repository
+ * tracks beside them is Markdown like any other, and stays in the lint.
  */
 export const agentSessionsIgnore: Config = globalIgnores(
-  ['.claude/'],
+  ['.claude/*', '!.claude/decisions/', '!.claude/rules/', '!.claude/skills/'],
   '@olivierzal/configs/agent-sessions',
 )
 
@@ -953,7 +954,7 @@ interface SharedMainRulesOptions {
 // factory below merges in.
 const staticMainRules: NonNullable<Config['rules']> = {
   // The naming doctrine, mechanised — anything of our own naming gets
-  // renamed, not excused (CLAUDE.md) — so a directive that disables
+  // renamed, not excused — so a directive that disables
   // `naming-convention` is itself the report; a wire vocabulary enters
   // through a scoped entry, never through a comment.
   '@eslint-community/eslint-comments/no-restricted-disable': [
@@ -1504,7 +1505,7 @@ const staticMainRules: NonNullable<Config['rules']> = {
   // perfectionist rule. In no table nor in the ledger until 7.1.0; the
   // skeptic lens read it as a `domain` refusal (no JSX in the family),
   // the doctrine lens as the latent-guard precedent — recorded in
-  // CLAUDE.md.
+  // `.claude/decisions/plugin-triage.md`.
   'perfectionist/sort-jsx-props': 'error',
   'perfectionist/sort-maps': 'error',
   // `sortArrowFunctions` (5.14) stays at its default, off, for what it
@@ -2037,8 +2038,8 @@ export const perfectionistSettings: Record<string, Record<string, unknown>> = {
 // `'SessionAPI.initialize'`) keeps riding the `requiresQuotes` skip and
 // a `Legacy_key` spelling stays on the core, where it reports. Until
 // 7.0.0 the rule was `off` on those files with no recorded reason; the
-// shape over an exact list is a declared verdict (CLAUDE.md, naming
-// doctrine).
+// shape over an exact list is a declared verdict
+// (`.claude/decisions/eslint-presets.md`, naming doctrine).
 /**
  * The naming entry that admits an uppercase-initial key in a library's
  * root config files, where typedoc imposes the spelling.
@@ -2619,10 +2620,10 @@ const sharedPackageJsonRules: NonNullable<Config['rules']> = {
   // every version of every dependent, forever — the override outlives
   // the upstream fix it worked around. The family declares no
   // `overrides` at all (zero sites over the eight manifests,
-  // 2026-11-04): the dependency doctrine in CLAUDE.md is the stronger
-  // rule and is not mechanised; this is the latent guard, of the
-  // `restrict-dist-tags` kind, for the day one is written. No fixer, no
-  // options.
+  // 2026-11-04): the dependency doctrine is the stronger rule
+  // (`.claude/rules/dependencies.md`) and is not mechanised; this is the
+  // latent guard, of the `restrict-dist-tags` kind, for the day one is
+  // written. No fixer, no options.
   'package-json/require-override-restrictions': 'error',
   // The manifest subpath, mechanised: once an `exports` map exists Node
   // hides `package.json` from consumers and linters unless it is

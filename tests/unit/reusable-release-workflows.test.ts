@@ -7,7 +7,7 @@ import { parse } from 'yaml'
 import { asArray, asRecord, repoRoot } from '../helpers.ts'
 
 // The two release-only reusables are the ones this repository can least
-// prove by running (CLAUDE.md, the reusable-workflow blind spot): a
+// prove by running (`.claude/decisions/workflows.md`, the blind spot): a
 // docs site is not built here, and a publish happens once per release.
 // What a static read CAN hold is the shape the callers depend on — the
 // call surface, the environments and the permissions the jobs claim,

@@ -35,7 +35,7 @@ const installedVersion = (name: string): string => {
 // fix is to read the release notes, settle the tables, and move the
 // entry in the same pull request. Patches pass. Each verdict is made on
 // the practice the rule holds, never on a site count, many or none
-// (CLAUDE.md opens with the criterion).
+// (CLAUDE.md states the criterion).
 describe('audited plugin versions', () => {
   // Every plugin the presets load is audited, and nothing else is: the
   // resolver and the prettier bridge carry no rules. The SET is the

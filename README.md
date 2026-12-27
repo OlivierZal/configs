@@ -219,8 +219,10 @@ options of your own, set after it, would replace its list.
   never by an `/* eslint rule: "off" */` comment in the file it judges.
 - `.claude/` at the repository root is left out of the run: the
   directory of the Claude Code sessions, whose worktrees are checkouts
-  of the repository itself. The ignores of your own outputs stay in
-  your config, as in the examples above.
+  of the repository itself. What a project tracks there,
+  `.claude/decisions/`, `.claude/rules/` and `.claude/skills/`, is
+  linted like the rest. The ignores of your own outputs stay in your
+  config, as in the examples above.
 - Linting is type-aware, root `*.config.js` and `*.config.mjs` files
   included: run ESLint from the repository root.
 - A config file assigns its configuration to an annotated constant and

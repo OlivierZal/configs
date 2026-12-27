@@ -9,11 +9,11 @@
 # `dry-run` builds and packs the site without deploying it: the one
 # rehearsal a release-only path can get. A caller dispatches it by hand
 # and watches the build half succeed on the reusable before a release
-# ever reaches the deploy half (CLAUDE.md, the reusable-workflow blind
-# spot — no run from this repo exercises these jobs, which document
-# nothing). That half starts on the release guard, which the dry run
-# therefore proves in the caller, under the caller's own token, before
-# a release depends on it.
+# ever reaches the deploy half (.claude/decisions/workflows.md, the
+# reusable-workflow blind spot — no run from this repo exercises these
+# jobs, which document nothing). That half starts on the release guard,
+# which the dry run therefore proves in the caller, under the caller's
+# own token, before a release depends on it.
 concurrency:
   cancel-in-progress: false
   group: pages
