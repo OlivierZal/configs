@@ -10,8 +10,8 @@
 # public repository are read without `actions: read`, and no caller is
 # private. This repo's own publish.yml calls it through `$/`, so the
 # path runs here on every release of this package — the one
-# release-only reusable a run from this repo can exercise (CLAUDE.md,
-# the reusable-workflow blind spot).
+# release-only reusable a run from this repo can exercise
+# (.claude/decisions/workflows.md, the reusable-workflow blind spot).
 concurrency:
   cancel-in-progress: false
   group: publish

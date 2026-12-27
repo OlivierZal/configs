@@ -1225,9 +1225,9 @@ describe.each(presets)(
 // A promise settles once: a second `resolve` or `reject` does nothing,
 // and what it carried is lost without a word. unicorn's recommended set
 // holds that practice, which is why `eslint-plugin-promise` stays out
-// (CLAUDE.md, Plugin triage). The owner has to run in both presets, and
-// to read the shape that matters: a branch that rejects and forgets to
-// return.
+// (`.claude/decisions/plugin-triage.md`). The owner has to run in both
+// presets, and to read the shape that matters: a branch that rejects and
+// forgets to return.
 const SETTLED_TWICE = 'unicorn/no-multiple-promise-resolver-calls'
 
 const lintExecutor = async (
@@ -1659,7 +1659,9 @@ describe('webview floor', () => {
 // `.claude/` is the agent sessions' own, their worktrees included: a
 // checkout of the repository inside the repository. Each path under it
 // comes with the same path outside it, which a preset does lint, and
-// the directory is the root's: a deeper one is nobody's session.
+// the directory is the root's: a deeper one is nobody's session. The
+// doctrine tracked there is the repository's, and a worktree's copy of
+// it is the worktree's.
 describe.each(presets)('agent sessions via $presetName', ({ preset }) => {
   it.each([
     { file: '.claude/worktrees/x/src/index.ts', isIgnored: true },
@@ -1667,6 +1669,10 @@ describe.each(presets)('agent sessions via $presetName', ({ preset }) => {
     { file: '.claude/settings.local.json', isIgnored: true },
     { file: 'settings.local.json', isIgnored: false },
     { file: 'packages/a/.claude/index.ts', isIgnored: false },
+    { file: '.claude/decisions/sonar-gate.md', isIgnored: false },
+    { file: '.claude/rules/sonar-gate.md', isIgnored: false },
+    { file: '.claude/skills/release/SKILL.md', isIgnored: false },
+    { file: '.claude/worktrees/x/.claude/rules/y.md', isIgnored: true },
   ])(
     'should answer $isIgnored when asked whether $file is ignored',
     async ({ file, isIgnored }) => {

@@ -19,9 +19,9 @@
  *
  * A FULL reading — every rule of every plugin against the tables, not a
  * release's delta — was done on 2026-09-15 and again on 2026-09-27
- * (CLAUDE.md, plugin triage; the second one measured every unconfigured
- * rule over the seven consumers and admitted three plugins: es-x,
- * regexp, eslint-comments). Between the two, entries moved by DELTA
+ * (`.claude/decisions/plugin-triage.md`; the second one measured every
+ * unconfigured rule over the seven consumers and admitted three plugins:
+ * es-x, regexp, eslint-comments). Between the two, entries moved by DELTA
  * readings of their release notes, each measured over the eight
  * repositories before it moved (2026-09-22: eslint 10.11, unicorn 76,
  * package-json 1.9, html-eslint 0.66; 2026-09-29: typescript-eslint 8.71,
@@ -142,7 +142,7 @@
  * keys, `no-invalid-this` TypeScript assertions, `no-shadow` a
  * specifier's own `type` modifier; jsdoc 65.5 — the occasion of a FULL
  * reading of the plugin, every rule and option against the table and
- * not the release's delta (CLAUDE.md, the 8.11.0 entry), each fixer
+ * not the release's delta (plugin triage, the 8.11.0 entry), each fixer
  * tried on a fixture before it was kept or withheld. The release
  * itself: `publicOnly` on the three description rules is not taken — a
  * block that exists is held to the whole table wherever it stands;
@@ -275,7 +275,7 @@
  * bound two published guides share, three compounds, and loses six
  * maxima fitted to a stylesheet; and the app preset's exemption of
  * the `any` rules in device suites is gone, the suites typed first
- * (CLAUDE.md, the 10.0.0 entry); 2026-12-20, for 10.1.0: unicorn 81
+ * (plugin triage, the 10.0.0 entry); 2026-12-20, for 10.1.0: unicorn 81
  * adds seven rules. `no-magic-escape-sequences`, `prefer-map-get`,
  * `prefer-named-character-references` and `prefer-string-coercion` run
  * through `recommended`, the named references on HTML, Markdown and

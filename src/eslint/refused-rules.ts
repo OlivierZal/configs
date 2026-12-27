@@ -40,7 +40,7 @@ export interface RefusedRule {
 /**
  * The lowest Node major among the Homey Pro models the apps serve, the
  * 2016-2019 ones included: 22 since firmware 12.9.0, 22.20 measured on
- * the device 2026-08 (CLAUDE.md, the boundary — the four runtime
+ * the device 2026-08 (`.claude/rules/dependencies.md` — the four runtime
  * libraries declare it as `engines`; this package's own `engines` is the
  * toolchain's, derived from the dependency tree). A newer Node on the
  * later models would not move it: a manifest asks for a version of
@@ -282,7 +282,7 @@ export const REFUSED_RULES: readonly RefusedRule[] = [
   {
     class: 'domain',
     reason:
-      "Inert by construction on ESLint 8 and later: the rule reports its own obsolescence and returns before reading an example, its engine being the removed `CLIEngine`. Its successor is not a rule but the plugin's examples processor, whose verdict is recorded with the plugin triage (CLAUDE.md). Not flagged `meta.deprecated` in jsdoc 65.5: the day it is, this row goes.",
+      "Inert by construction on ESLint 8 and later: the rule reports its own obsolescence and returns before reading an example, its engine being the removed `CLIEngine`. Its successor is not a rule but the plugin's examples processor, whose verdict is recorded with the plugin triage (`.claude/decisions/plugin-triage.md`). Not flagged `meta.deprecated` in jsdoc 65.5: the day it is, this row goes.",
     rule: 'jsdoc/check-examples',
   },
   {

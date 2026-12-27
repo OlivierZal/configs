@@ -91,8 +91,9 @@ repositories plus this one. Two habits follow:
 - **Companion docs are part of done.** A pull request that changes
   behaviour, a preset's surface, a requirement or a process updates the
   affected companion files — [`README.md`](README.md),
-  [`CLAUDE.md`](CLAUDE.md), this file, [`SECURITY.md`](SECURITY.md) — in
-  the same pull request, never in a later sweep.
+  [`CLAUDE.md`](CLAUDE.md) and the rules and decisions under `.claude/`,
+  this file, [`SECURITY.md`](SECURITY.md) — in the same pull request,
+  never in a later sweep.
 - Breaking changes: call them out explicitly in the description.
 
 ## Releases and the changelog

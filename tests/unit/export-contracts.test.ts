@@ -86,8 +86,8 @@ describe('export contracts', () => {
   // Packages strips `peerDependenciesMeta` from the packument, so an
   // optional peer reaches every consumer as a mandatory one, and
   // typedoc declared that way sat in the three apps' locks from their
-  // first adoption (CLAUDE.md, "Dependencies nothing imports"). The
-  // claim lives in the README's typedoc section; the real run in
+  // first adoption (`.claude/decisions/tsconfig-typedoc.md`). The claim
+  // lives in the README's typedoc section; the real run in
   // `typedoc-preset.test.ts` proves it against the devDependencies.
   it('should name the typedoc plugins it loads', () => {
     expect(
