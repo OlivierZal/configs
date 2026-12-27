@@ -14,9 +14,10 @@ adopted it.
 1. Version by the contract, not by who uses it. Removing an option or a
    workflow input, renaming a job or changing what a gate demands is a
    major; a rule that can report is a minor.
-2. Bump `version` in the pull request that carries the change
-   (`npm version X.Y.Z --no-git-tag-version`) and end its title with
-   `(X.Y.Z)`.
+2. Bump `version` (`npm version X.Y.Z --no-git-tag-version`) in the pull
+   request that carries the change. When the changes already wait on
+   `main`, the bump has a pull request of its own, which says what the
+   release carries. Either way its title ends with `(X.Y.Z)`.
 3. Once it is merged, publish the GitHub release `vX.Y.Z` on that commit
    of `main`. Its notes are the only changelog: what moved, what each
    consumer has to do, what was measured.

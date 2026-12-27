@@ -1,6 +1,7 @@
 # Process: the record
 
-The dated record behind the "Process" section of `CLAUDE.md`.
+The dated record behind the "Process" section of `CLAUDE.md`, and behind
+the `release` skill.
 
 ## The family
 
@@ -57,3 +58,14 @@ SUCCESS or SKIPPED, the Sonar PR window is at zero open issues with the
 gate OK, and every review thread is settled. The Dependabot lane
 (`.github/workflows/dependabot.yml` arming `gh pr merge --auto` once CI
 passes) is the one deliberate exception and stays as documented.
+
+## Releases
+
+The bump may have a pull request of its own (2026-12-27, for 11.0.0). The
+vitest 5 peer had waited on `main` since 2026-12-23 on purpose: it asked
+nothing of a project already on vitest 5, so it was not worth a release
+by itself, and two plugin patches had joined it. The `release` skill knew
+one case, the bump in the pull request that carries the change, and the
+review of #224 quoted it against the release. The skill names both now.
+In both, the title ends with the version, so that the log of `main` reads
+as the list of the releases.
