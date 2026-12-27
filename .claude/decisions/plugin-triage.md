@@ -100,7 +100,7 @@ drop their restatement, the three apps drop their hook-level
 `vi.clearAllMocks()`, and `vitest/no-restricted-vi-methods` keeps them
 out; `toThrow('')` now matches any message, so a `no-restricted-syntax`
 selector in the test block refuses the vacuous argument. The peer
-floor names 5 since 2026-12-23, for the next major to publish: these
+floor names 5 since 2026-12-23, published in 11.0.0: these
 verdicts hold under 5 alone. Under vitest 4 nothing clears the mocks by
 default, and the test block refuses the call that would.
 unicorn 75 and jsdoc 64.5 were read on 2026-09-17 (6.4.0). unicorn 75
