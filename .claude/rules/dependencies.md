@@ -21,9 +21,13 @@ The record is `.claude/decisions/dependencies.md`.
 - `engines` here is what the toolchain needs to install and run: the
   intersection of the ranges its own tree declares. Re-derive it when the
   tree moves, never copy it from a sibling nor nudge it.
-- `.nvmrc` is the lowest Node of that range, and the install floor of the
-  whole family. The device floor is another number, stated by the runtime
-  libraries in `engines` and by the apps in `compatibility`.
+- `.nvmrc` is no floor. It names the Node the whole family is developed on,
+  `26`: the major alone, the same in every repository. `engines` says from
+  which 26 on, 26.4 today.
+- The device floor is another number, stated by the runtime libraries in
+  `engines` and by the apps in `compatibility`. The CI is alone in testing
+  on the Homey's Node: keep its Node 22 legs, and the apps' 22.20, as long
+  as a Homey runs them.
 
 ## Versions
 
