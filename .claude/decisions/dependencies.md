@@ -36,7 +36,27 @@ day. When the two disagree, the rule is right and this file is history.
   derive `engines` the same way and state the device floor elsewhere.
   Recorded 2026-09-07 with the libraries' move to 22.22.2 (their 5.0.0
   adoption), moved 2026-09-27 with es-x; re-derive when the tree moves,
-  never nudge by hand.
+  never nudge by hand. Superseded on 2026-12-31, by the entry below.
+- `.nvmrc` names the Node to develop on, 26, and no floor any more
+  (2026-12-31, the owner's decision: the latest Node wherever a
+  repository allows it). All ten do, this one and `enphase-mcp`
+  included. Measured that day on Node 26.15.1 and npm 11.21.3: `npm ci`
+  without one `EBADENGINE`, then `typecheck`, `lint`, `format`, the
+  suites with their coverage, `docs` and `lint:package` or the apps'
+  `build`, all green. What a build emits is the same to the byte on
+  22.24.0 and on 26.15.1: `dist`, `.homeybuild`, the bundles of the two
+  Workers.
+  - The value is the major alone. `fnm` 1.39.0 takes the 26.15.1 it has
+    for `26`, and refuses it for an exact `26.4.0` (measured). Cloudflare's
+    build of a connector reads the file too, and takes a major (its
+    documentation).
+  - Nothing moved for the device. Every Homey platform runs the apps on
+    Node 22 (Athom's documentation, read that day), so the libraries'
+    `engines`, the apps' `compatibility` and the Node 22 legs stand. So
+    does `engines` here: the apps' CI installs this package on Node 22.
+  - The floor had a cost in the apps. Athom's CLI asks for Node 24 or
+    newer, and `npx homey` settles without a word for the last version
+    that takes the Node it finds: 4.4.0 on 22.24.0, 4.10.0 on 26.15.1.
 
 ## Exact pins of the audited packages
 
